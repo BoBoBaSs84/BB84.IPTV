@@ -24,6 +24,6 @@
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.15" />
     <PackageVersion Include="Moq" Version="4.21.0" />
-    <PackageVersion Include="Svg.Controls.Skia.Avalonia" Version="12.2.0" />
+    <PackageVersion Include="Svg.Controls.Skia.Avalonia" Version="12.2.0.1" />
   </ItemGroup>
 </Project>
