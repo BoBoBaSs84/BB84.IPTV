@@ -3,7 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Events.Base;
+using BB84.Eventing;
 
 namespace BB84.IPTV.M3U.Editor.Application.Events;
 
@@ -12,5 +12,4 @@ namespace BB84.IPTV.M3U.Editor.Application.Events;
 /// typically after a language change or other significant setting change that requires
 /// a restart to take effect.
 /// </summary>
-public sealed class RestartRequestedEvent : EventBase
-{ }
+public sealed class RestartRequestedEvent : Event;

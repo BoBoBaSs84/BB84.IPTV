@@ -5,7 +5,7 @@
 // LICENSE file in the root directory of this source tree.
 using System.Windows.Input;
 
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Requests;

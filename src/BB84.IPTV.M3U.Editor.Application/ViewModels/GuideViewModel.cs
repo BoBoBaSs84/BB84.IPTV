@@ -5,6 +5,7 @@
 // LICENSE file in the root directory of this source tree.
 using System.Collections.ObjectModel;
 
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.ViewModels;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;

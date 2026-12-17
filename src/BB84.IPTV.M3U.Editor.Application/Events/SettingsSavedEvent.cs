@@ -3,7 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Events.Base;
+using BB84.Eventing;
 
 namespace BB84.IPTV.M3U.Editor.Application.Events;
 
@@ -11,5 +11,4 @@ namespace BB84.IPTV.M3U.Editor.Application.Events;
 /// Represents an event that is raised when the application settings have been successfully saved, allowing
 /// other components of the application to respond to changes in settings and update their behavior accordingly.
 /// </summary>
-public sealed class SettingsSavedEvent : EventBase
-{ }
+public sealed class SettingsSavedEvent : Event;

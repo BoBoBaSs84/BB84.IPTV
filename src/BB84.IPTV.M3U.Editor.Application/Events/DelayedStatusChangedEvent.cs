@@ -13,5 +13,5 @@ namespace BB84.IPTV.M3U.Editor.Application.Events;
 /// <param name="text">The text associated with the status change.</param>
 /// <param name="duration">The duration in milliseconds before the status is cleared.</param>
 [GenerateToString]
-public sealed partial class DelayedStatusChangedEvent(string text, int duration = 2000) : StatusChangedEvent(text, true, duration)
-{ }
+public sealed partial class DelayedStatusChangedEvent(string text, int duration = 2000)
+	: StatusChangedEvent(text, true, duration);

@@ -3,7 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Events.Base;
+using BB84.Eventing;
 using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.Events;
@@ -15,7 +15,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Events;
 /// <param name="totalCount">The number of logos the run has to do.</param>
 /// <param name="progressPercentage">The progress in percent.</param>
 [GenerateToString]
-public sealed partial class LogoCacheProgressEvent(int processedCount, int totalCount, int progressPercentage) : EventBase
+public sealed partial class LogoCacheProgressEvent(int processedCount, int totalCount, int progressPercentage) : Event
 {
 	/// <summary>
 	/// Gets the number of logos that are done.

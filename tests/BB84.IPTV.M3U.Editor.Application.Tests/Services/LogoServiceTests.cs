@@ -7,7 +7,7 @@ using System.Collections.Concurrent;
 using System.Linq.Expressions;
 
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Common;

@@ -9,6 +9,7 @@ using System.Linq.Expressions;
 using System.Security.Cryptography;
 
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Common;
