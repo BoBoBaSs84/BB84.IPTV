@@ -15,9 +15,7 @@ using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications.Attributes;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
@@ -28,7 +26,8 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 /// <remarks>
 /// The screen only reads. The mapping of a playlist stays with <see cref="GuideViewModel"/>.
 /// </remarks>
-public sealed class GuideOverviewViewModel : ViewModelBase, INavigateable, IDisposable
+[GenerateNotifications(fields: false, partialMethods: true)]
+public sealed partial class GuideOverviewViewModel : ViewModelBase, INavigateable, IDisposable
 {
 	/// <summary>
 	/// The number of guides that are shown at once.
@@ -41,20 +40,7 @@ public sealed class GuideOverviewViewModel : ViewModelBase, INavigateable, IDisp
 	private CancellationTokenSource? _loadTokenSource;
 	private bool _providersLoaded;
 	private bool _filteringProviders;
-	private string _providerSearchText = string.Empty;
 	private GuideSiteResponse? _selectedProvider;
-	private string _searchText = string.Empty;
-	private int _pageNumber = 1;
-	private int _totalPages;
-	private int _totalCount;
-	private bool _isBusy;
-	private string _statusMessage = string.Empty;
-	private string _providerStatusMessage = string.Empty;
-	private AsyncActionCommand? _searchCommand;
-	private AsyncActionCommand? _previousPageCommand;
-	private AsyncActionCommand? _nextPageCommand;
-	private AsyncActionCommand? _refreshProvidersCommand;
-	private ActionCommand? _clearProviderCommand;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="GuideOverviewViewModel"/> class.
@@ -65,6 +51,11 @@ public sealed class GuideOverviewViewModel : ViewModelBase, INavigateable, IDisp
 	{
 		_guideService = guideService;
 		_eventService = eventService;
+		_searchText = string.Empty;
+		_pageNumber = 1;
+		_statusMessage = string.Empty;
+		_providerStatusMessage = string.Empty;
+		_providerSearchText = string.Empty;
 
 		// The commands depend on the selection and the rows, the UI only re-queries them when told so.
 		PropertyChanged += (s, e) => RaiseCommandStatesChanged();
@@ -84,15 +75,10 @@ public sealed class GuideOverviewViewModel : ViewModelBase, INavigateable, IDisp
 	/// <summary>
 	/// Gets or sets the text the providers are filtered by, which is done without the database.
 	/// </summary>
-	public string ProviderSearchText
-	{
-		get => _providerSearchText;
-		set
-		{
-			if (SetProperty(ref _providerSearchText, value))
-				FilterProviders();
-		}
-	}
+	public partial string ProviderSearchText { get; set; }
+
+	partial void OnProviderSearchTextChanged(string value)
+		=> FilterProviders();
 
 	/// <summary>
 	/// Gets or sets the provider the guides are limited to, <see langword="null"/> for every provider.
@@ -103,51 +89,37 @@ public sealed class GuideOverviewViewModel : ViewModelBase, INavigateable, IDisp
 		set
 		{
 			// The filter rebuilds the list, which makes a bound list drop its selection on its own.
-			if (_filteringProviders)
+			if (_filteringProviders || Equals(_selectedProvider, value))
 				return;
 
-			if (SetProperty(ref _selectedProvider, value))
-				_ = LoadAndReportAsync(1);
+			RaisePropertyChanging(nameof(SelectedProvider));
+			_selectedProvider = value;
+			RaisePropertyChanged(nameof(SelectedProvider));
+			_ = LoadAndReportAsync(1);
 		}
 	}
 
 	/// <summary>
 	/// Gets or sets the text a guide must hold, in its channel, provider, identifiers or language.
 	/// </summary>
-	public string SearchText
-	{
-		get => _searchText;
-		set => SetProperty(ref _searchText, value);
-	}
+	public partial string SearchText { get; set; }
 
 	/// <summary>
 	/// Gets the number of the page that is shown, the first page is page one.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage))]
-	public int PageNumber
-	{
-		get => _pageNumber;
-		private set => SetProperty(ref _pageNumber, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage))]
+	public partial int PageNumber { get; private set; }
 
 	/// <summary>
 	/// Gets the number of pages the guides of the search have.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage))]
-	public int TotalPages
-	{
-		get => _totalPages;
-		private set => SetProperty(ref _totalPages, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage))]
+	public partial int TotalPages { get; private set; }
 
 	/// <summary>
 	/// Gets the number of guides the search found.
 	/// </summary>
-	public int TotalCount
-	{
-		get => _totalCount;
-		private set => SetProperty(ref _totalCount, value);
-	}
+	public partial int TotalCount { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a page of guides comes before the one that is shown.
@@ -164,59 +136,52 @@ public sealed class GuideOverviewViewModel : ViewModelBase, INavigateable, IDisp
 	/// <summary>
 	/// Indicates whether the view model is busy performing a long-running operation.
 	/// </summary>
-	public bool IsBusy
-	{
-		get => _isBusy;
-		private set => SetProperty(ref _isBusy, value);
-	}
+	public partial bool IsBusy { get; private set; }
 
 	/// <summary>
 	/// Gets what the result shows, e.g. which page of how many guides.
 	/// </summary>
-	public string StatusMessage
-	{
-		get => _statusMessage;
-		private set => SetProperty(ref _statusMessage, value);
-	}
+	public partial string StatusMessage { get; private set; }
 
 	/// <summary>
 	/// Gets what the provider list shows, e.g. how many providers the filter keeps.
 	/// </summary>
-	public string ProviderStatusMessage
-	{
-		get => _providerStatusMessage;
-		private set => SetProperty(ref _providerStatusMessage, value);
-	}
+	public partial string ProviderStatusMessage { get; private set; }
 
-	/// <summary>
-	/// Gets the command that searches the guides, from the first page.
-	/// </summary>
-	public IAsyncActionCommand SearchCommand
-		=> _searchCommand ??= new AsyncActionCommand(() => LoadAsync(1), () => !IsBusy, OnError);
+	[ActionCommand(CanExecute = nameof(CanSearch), ExceptionHandler = nameof(OnError))]
+	private Task SearchAsync()
+		=> LoadAsync(1);
 
-	/// <summary>
-	/// Gets the command that shows the page of guides before the one that is shown.
-	/// </summary>
-	public IAsyncActionCommand PreviousPageCommand
-		=> _previousPageCommand ??= new AsyncActionCommand(() => LoadAsync(PageNumber - 1), () => !IsBusy && HasPreviousPage, OnError);
+	private bool CanSearch
+		=> !IsBusy;
 
-	/// <summary>
-	/// Gets the command that shows the page of guides after the one that is shown.
-	/// </summary>
-	public IAsyncActionCommand NextPageCommand
-		=> _nextPageCommand ??= new AsyncActionCommand(() => LoadAsync(PageNumber + 1), () => !IsBusy && HasNextPage, OnError);
+	[ActionCommand(CanExecute = nameof(CanPreviousPage), ExceptionHandler = nameof(OnError))]
+	private Task PreviousPageAsync()
+		=> LoadAsync(PageNumber - 1);
 
-	/// <summary>
-	/// Gets the command that reads the providers again, e.g. after the catalog was imported anew.
-	/// </summary>
-	public IAsyncActionCommand RefreshProvidersCommand
-		=> _refreshProvidersCommand ??= new AsyncActionCommand(() => LoadProvidersAsync(true), () => !IsBusy, OnError);
+	private bool CanPreviousPage
+		=> !IsBusy && HasPreviousPage;
 
-	/// <summary>
-	/// Gets the command that drops the provider, so every provider is searched again.
-	/// </summary>
-	public IActionCommand ClearProviderCommand
-		=> _clearProviderCommand ??= new ActionCommand(() => SelectedProvider = null, () => !IsBusy && SelectedProvider is not null);
+	[ActionCommand(CanExecute = nameof(CanNextPage), ExceptionHandler = nameof(OnError))]
+	private Task NextPageAsync()
+		=> LoadAsync(PageNumber + 1);
+
+	private bool CanNextPage
+		=> !IsBusy && HasNextPage;
+
+	[ActionCommand(CanExecute = nameof(CanRefreshProviders), ExceptionHandler = nameof(OnError))]
+	private Task RefreshProvidersAsync()
+		=> LoadProvidersAsync(true);
+
+	private bool CanRefreshProviders
+		=> !IsBusy;
+
+	[ActionCommand(CanExecute = nameof(CanClearProvider))]
+	private void ClearProvider()
+		=> SelectedProvider = null;
+
+	private bool CanClearProvider
+		=> !IsBusy && SelectedProvider is not null;
 
 	/// <summary>
 	/// Loads the providers and the first page of guides, and reports a failure instead of throwing.

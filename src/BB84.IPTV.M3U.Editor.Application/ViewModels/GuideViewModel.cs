@@ -16,9 +16,7 @@ using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications.Attributes;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
@@ -26,7 +24,8 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 /// Represents the guide screen: which playlist is mapped to which guide sites, and the export of
 /// the <c>channels.xml</c> the iptv-org EPG grabber reads.
 /// </summary>
-public sealed class GuideViewModel : ViewModelBase, INavigateable
+[GenerateNotifications(fields: false, partialMethods: true)]
+public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 {
 	/// <summary>
 	/// The file type filter of the <c>channels.xml</c>.
@@ -47,27 +46,7 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 	private readonly IPlaylistService _playlistService;
 	private readonly IFileDialogService _fileDialogService;
 	private readonly IEventService _eventService;
-	private PlaylistItemViewModel? _selectedPlaylist;
-	private bool _isBusy;
-	private string _statusMessage = string.Empty;
-	private AsyncActionCommand? _saveCommand;
-	private AsyncActionCommand? _exportCommand;
-	private GuideMappingViewModel? _selectedMapping;
-	private GuideOptionResponse? _selectedOption;
-	private GuideSiteResponse? _selectedSite;
-	private GuideOptionResponse? _selectedSiteChannel;
-	private string _siteSearchText = string.Empty;
-	private string _optionsStatusMessage = string.Empty;
-	private string _siteStatusMessage = string.Empty;
-	private int _siteChannelPageNumber = 1;
-	private int _siteChannelTotalPages;
 	private bool _sitesLoaded;
-	private ActionCommand? _applyOptionCommand;
-	private ActionCommand? _applySiteChannelCommand;
-	private AsyncActionCommand? _refreshSitesCommand;
-	private AsyncActionCommand? _searchSiteChannelsCommand;
-	private AsyncActionCommand? _previousSiteChannelPageCommand;
-	private AsyncActionCommand? _nextSiteChannelPageCommand;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="GuideViewModel"/> class.
@@ -82,6 +61,11 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 		_playlistService = playlistService;
 		_fileDialogService = fileDialogService;
 		_eventService = eventService;
+		_siteSearchText = string.Empty;
+		_optionsStatusMessage = string.Empty;
+		_siteStatusMessage = string.Empty;
+		_siteChannelPageNumber = 1;
+		_statusMessage = string.Empty;
 
 		// The commands depend on the selection and the rows, the UI only re-queries them when told so.
 		PropertyChanged += (s, e) => RaiseCommandStatesChanged();
@@ -116,93 +100,55 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Gets or sets the row the guides are shown and applied for.
 	/// </summary>
-	public GuideMappingViewModel? SelectedMapping
-	{
-		get => _selectedMapping;
-		set
-		{
-			if (SetProperty(ref _selectedMapping, value))
-				_ = LoadOptionsAndReportAsync();
-		}
-	}
+	public partial GuideMappingViewModel? SelectedMapping { get; set; }
+
+	partial void OnSelectedMappingChanged(GuideMappingViewModel? value)
+		=> _ = LoadOptionsAndReportAsync();
 
 	/// <summary>
 	/// Gets or sets the guide that is applied to the selected row.
 	/// </summary>
-	public GuideOptionResponse? SelectedOption
-	{
-		get => _selectedOption;
-		set => SetProperty(ref _selectedOption, value);
-	}
+	public partial GuideOptionResponse? SelectedOption { get; set; }
 
 	/// <summary>
 	/// Gets or sets the site whose guides are looked through.
 	/// </summary>
-	public GuideSiteResponse? SelectedSite
-	{
-		get => _selectedSite;
-		set
-		{
-			if (SetProperty(ref _selectedSite, value))
-				_ = LoadSiteChannelsAndReportAsync(1);
-		}
-	}
+	public partial GuideSiteResponse? SelectedSite { get; set; }
+
+	partial void OnSelectedSiteChanged(GuideSiteResponse? value)
+		=> _ = LoadSiteChannelsAndReportAsync(1);
 
 	/// <summary>
 	/// Gets or sets the guide of the site that is applied to the selected row.
 	/// </summary>
-	public GuideOptionResponse? SelectedSiteChannel
-	{
-		get => _selectedSiteChannel;
-		set => SetProperty(ref _selectedSiteChannel, value);
-	}
+	public partial GuideOptionResponse? SelectedSiteChannel { get; set; }
 
 	/// <summary>
 	/// Gets or sets the text the guides of the selected site are searched with.
 	/// </summary>
-	public string SiteSearchText
-	{
-		get => _siteSearchText;
-		set => SetProperty(ref _siteSearchText, value);
-	}
+	public partial string SiteSearchText { get; set; }
 
 	/// <summary>
 	/// Gets what is known about the guides of the selected row.
 	/// </summary>
-	public string OptionsStatusMessage
-	{
-		get => _optionsStatusMessage;
-		private set => SetProperty(ref _optionsStatusMessage, value);
-	}
+	public partial string OptionsStatusMessage { get; private set; }
 
 	/// <summary>
 	/// Gets what the site browser shows, e.g. how many sites are known.
 	/// </summary>
-	public string SiteStatusMessage
-	{
-		get => _siteStatusMessage;
-		private set => SetProperty(ref _siteStatusMessage, value);
-	}
+	public partial string SiteStatusMessage { get; private set; }
 
 	/// <summary>
 	/// Gets the number of the page of guides that is shown, the first page is page one.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousSiteChannelPage), nameof(HasNextSiteChannelPage))]
-	public int SiteChannelPageNumber
-	{
-		get => _siteChannelPageNumber;
-		private set => SetProperty(ref _siteChannelPageNumber, value);
-	}
+	[AlsoNotify(nameof(HasPreviousSiteChannelPage), nameof(HasNextSiteChannelPage))]
+	public partial int SiteChannelPageNumber { get; private set; }
 
 	/// <summary>
 	/// Gets the number of pages the guides of the selected site have.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousSiteChannelPage), nameof(HasNextSiteChannelPage))]
-	public int SiteChannelTotalPages
-	{
-		get => _siteChannelTotalPages;
-		private set => SetProperty(ref _siteChannelTotalPages, value);
-	}
+	[AlsoNotify(nameof(HasPreviousSiteChannelPage), nameof(HasNextSiteChannelPage))]
+	public partial int SiteChannelTotalPages { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a page of guides comes before the one that is shown.
@@ -219,33 +165,20 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Gets or sets the playlist whose entries are mapped.
 	/// </summary>
-	public PlaylistItemViewModel? SelectedPlaylist
-	{
-		get => _selectedPlaylist;
-		set
-		{
-			if (SetProperty(ref _selectedPlaylist, value))
-				_ = LoadMappingsAndReportAsync();
-		}
-	}
+	public partial PlaylistItemViewModel? SelectedPlaylist { get; set; }
+
+	partial void OnSelectedPlaylistChanged(PlaylistItemViewModel? value)
+		=> _ = LoadMappingsAndReportAsync();
 
 	/// <summary>
 	/// Indicates whether the view model is busy performing a long-running operation.
 	/// </summary>
-	public bool IsBusy
-	{
-		get => _isBusy;
-		private set => SetProperty(ref _isBusy, value);
-	}
+	public partial bool IsBusy { get; private set; }
 
 	/// <summary>
 	/// Gets what the screen is doing, e.g. how many entries can be grabbed.
 	/// </summary>
-	public string StatusMessage
-	{
-		get => _statusMessage;
-		private set => SetProperty(ref _statusMessage, value);
-	}
+	public partial string StatusMessage { get; private set; }
 
 	/// <summary>
 	/// Gets the number of entries that hold everything a <c>channels.xml</c> entry needs.
@@ -259,53 +192,45 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 	public bool HasMappings
 		=> Mappings.Count > 0;
 
-	/// <summary>
-	/// Gets the command that stores the mappings of the selected playlist.
-	/// </summary>
-	public IAsyncActionCommand SaveCommand
-		=> _saveCommand ??= new AsyncActionCommand(SaveAsync, () => !IsBusy && HasMappings, OnError);
+	private bool CanSave
+		=> !IsBusy && HasMappings;
 
-	/// <summary>
-	/// Gets the command that writes the <c>channels.xml</c>.
-	/// </summary>
-	public IAsyncActionCommand ExportCommand
-		=> _exportCommand ??= new AsyncActionCommand(ExportAsync, () => !IsBusy && HasMappings, OnError);
+	private bool CanExport
+		=> !IsBusy && HasMappings;
 
-	/// <summary>
-	/// Gets the command that takes the selected guide into the selected row.
-	/// </summary>
-	public IActionCommand ApplyOptionCommand
-		=> _applyOptionCommand ??= new ActionCommand(ApplyOption, () => !IsBusy && SelectedMapping is not null && SelectedOption is not null);
+	private bool CanApplyOption
+		=> !IsBusy && SelectedMapping is not null && SelectedOption is not null;
 
-	/// <summary>
-	/// Gets the command that takes the selected guide of the site browser into the selected row.
-	/// </summary>
-	public IActionCommand ApplySiteChannelCommand
-		=> _applySiteChannelCommand ??= new ActionCommand(ApplySiteChannel, () => !IsBusy && SelectedMapping is not null && SelectedSiteChannel is not null);
+	private bool CanApplySiteChannel
+		=> !IsBusy && SelectedMapping is not null && SelectedSiteChannel is not null;
 
-	/// <summary>
-	/// Gets the command that reads the sites again, e.g. after the catalog was imported anew.
-	/// </summary>
-	public IAsyncActionCommand RefreshSitesCommand
-		=> _refreshSitesCommand ??= new AsyncActionCommand(() => LoadSitesAsync(true), () => !IsBusy, OnError);
+	[ActionCommand(CanExecute = nameof(CanRefreshSites), ExceptionHandler = nameof(OnError))]
+	private Task RefreshSitesAsync()
+		=> LoadSitesAsync(true);
 
-	/// <summary>
-	/// Gets the command that searches the guides of the selected site.
-	/// </summary>
-	public IAsyncActionCommand SearchSiteChannelsCommand
-		=> _searchSiteChannelsCommand ??= new AsyncActionCommand(() => LoadSiteChannelsAsync(1), () => !IsBusy && SelectedSite is not null, OnError);
+	private bool CanRefreshSites
+		=> !IsBusy;
 
-	/// <summary>
-	/// Gets the command that shows the page of guides before the one that is shown.
-	/// </summary>
-	public IAsyncActionCommand PreviousSiteChannelPageCommand
-		=> _previousSiteChannelPageCommand ??= new AsyncActionCommand(() => LoadSiteChannelsAsync(SiteChannelPageNumber - 1), () => !IsBusy && HasPreviousSiteChannelPage, OnError);
+	[ActionCommand(Name = "SearchSiteChannelsCommand", CanExecute = nameof(CanSearchSiteChannels), ExceptionHandler = nameof(OnError))]
+	private Task RunSearchSiteChannelsAsync()
+		=> LoadSiteChannelsAsync(1);
 
-	/// <summary>
-	/// Gets the command that shows the page of guides after the one that is shown.
-	/// </summary>
-	public IAsyncActionCommand NextSiteChannelPageCommand
-		=> _nextSiteChannelPageCommand ??= new AsyncActionCommand(() => LoadSiteChannelsAsync(SiteChannelPageNumber + 1), () => !IsBusy && HasNextSiteChannelPage, OnError);
+	private bool CanSearchSiteChannels
+		=> !IsBusy && SelectedSite is not null;
+
+	[ActionCommand(CanExecute = nameof(CanPreviousSiteChannelPage), ExceptionHandler = nameof(OnError))]
+	private Task PreviousSiteChannelPageAsync()
+		=> LoadSiteChannelsAsync(SiteChannelPageNumber - 1);
+
+	private bool CanPreviousSiteChannelPage
+		=> !IsBusy && HasPreviousSiteChannelPage;
+
+	[ActionCommand(CanExecute = nameof(CanNextSiteChannelPage), ExceptionHandler = nameof(OnError))]
+	private Task NextSiteChannelPageAsync()
+		=> LoadSiteChannelsAsync(SiteChannelPageNumber + 1);
+
+	private bool CanNextSiteChannelPage
+		=> !IsBusy && HasNextSiteChannelPage;
 
 	/// <summary>
 	/// Loads the stored playlists, the selected one stays selected.
@@ -404,6 +329,7 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(CanSave), ExceptionHandler = nameof(OnError))]
 	private async Task SaveAsync()
 	{
 		if (SelectedPlaylist is not { } playlist)
@@ -426,6 +352,7 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(CanExport), ExceptionHandler = nameof(OnError))]
 	private async Task ExportAsync()
 	{
 		if (SelectedPlaylist is not { } playlist)
@@ -600,6 +527,7 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(CanApplyOption))]
 	private void ApplyOption()
 	{
 		if (SelectedMapping is not { } mapping || SelectedOption is not { } option)
@@ -609,6 +537,7 @@ public sealed class GuideViewModel : ViewModelBase, INavigateable
 		StatusMessage = Resources.GuideMappingStatus.FormatMessage(CompleteCount, Mappings.Count);
 	}
 
+	[ActionCommand(CanExecute = nameof(CanApplySiteChannel))]
 	private void ApplySiteChannel()
 	{
 		if (SelectedMapping is not { } mapping || SelectedSiteChannel is not { } option)

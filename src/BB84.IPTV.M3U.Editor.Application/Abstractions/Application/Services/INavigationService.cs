@@ -3,16 +3,17 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
+using System.ComponentModel;
+
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.ViewModels;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications.Interfaces;
 
 namespace BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 
 /// <summary>
 /// The interface for the navigation service.
 /// </summary>
-public interface INavigationService : INotifiableObject
+public interface INavigationService : INotifyPropertyChanged
 {
 	/// <summary>
 	/// The current view model.

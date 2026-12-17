@@ -5,6 +5,7 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
@@ -15,7 +16,8 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 /// The row writes into the entry it was created from, so the playlist that is saved afterwards
 /// holds what was assigned here.
 /// </remarks>
-public sealed class LogoAssignmentViewModel : ViewModelBase
+[GenerateNotifications(fields: false)]
+public sealed partial class LogoAssignmentViewModel : ViewModelBase
 {
 	/// <summary>
 	/// The character that separates the channel from the feed in a <c>tvg-id</c>.
@@ -23,7 +25,6 @@ public sealed class LogoAssignmentViewModel : ViewModelBase
 	private const char FeedSeparator = '@';
 
 	private readonly IEntry _entry;
-	private string? _localPath;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LogoAssignmentViewModel"/> class.
@@ -87,11 +88,7 @@ public sealed class LogoAssignmentViewModel : ViewModelBase
 	/// Gets the cached file the logo of the entry stands for, <see langword="null"/> while the logo
 	/// is not cached or is already a path.
 	/// </summary>
-	public string? LocalPath
-	{
-		get => _localPath;
-		internal set => SetProperty(ref _localPath, value);
-	}
+	public partial string? LocalPath { get; internal set; }
 
 	/// <summary>
 	/// Indicates whether the entry carries a logo at all.

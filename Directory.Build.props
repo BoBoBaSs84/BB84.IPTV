@@ -24,6 +24,7 @@
 		<DebugType>full</DebugType>
 		<Deterministic>True</Deterministic>
 		<EnableNETAnalyzers>True</EnableNETAnalyzers>
+		<EmitCompilerGeneratedFiles>True</EmitCompilerGeneratedFiles>
 		<GenerateAssemblyInfo>True</GenerateAssemblyInfo>
 		<GenerateDocumentationFile>True</GenerateDocumentationFile>
 		<ImplicitUsings>enable</ImplicitUsings>

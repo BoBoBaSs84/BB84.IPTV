@@ -5,20 +5,16 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications.Attributes;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents a user defined channel in the custom channel list, editable in the detail panel.
 /// </summary>
-public sealed class CustomChannelViewModel : ViewModelBase
+[GenerateNotifications(fields: false)]
+public sealed partial class CustomChannelViewModel : ViewModelBase
 {
-	private string _name;
-	private string _url;
-	private string? _groupTitle;
-	private string? _tvgId;
-	private string? _tvgLogo;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CustomChannelViewModel"/> class.
@@ -62,49 +58,29 @@ public sealed class CustomChannelViewModel : ViewModelBase
 	/// <summary>
 	/// Gets or sets the name of the channel.
 	/// </summary>
-	[NotifyChanged(nameof(IsValid))]
-	public string Name
-	{
-		get => _name;
-		set => SetProperty(ref _name, value);
-	}
+	[AlsoNotify(nameof(IsValid))]
+	public partial string Name { get; set; }
 
 	/// <summary>
 	/// Gets or sets the link to the media source, any URL scheme is allowed.
 	/// </summary>
-	[NotifyChanged(nameof(IsValid))]
-	public string Url
-	{
-		get => _url;
-		set => SetProperty(ref _url, value);
-	}
+	[AlsoNotify(nameof(IsValid))]
+	public partial string Url { get; set; }
 
 	/// <summary>
 	/// Gets or sets the group title (<c>group-title</c>).
 	/// </summary>
-	public string? GroupTitle
-	{
-		get => _groupTitle;
-		set => SetProperty(ref _groupTitle, value);
-	}
+	public partial string? GroupTitle { get; set; }
 
 	/// <summary>
 	/// Gets or sets the TV guide identifier (<c>tvg-id</c>).
 	/// </summary>
-	public string? TvgId
-	{
-		get => _tvgId;
-		set => SetProperty(ref _tvgId, value);
-	}
+	public partial string? TvgId { get; set; }
 
 	/// <summary>
 	/// Gets or sets the logo URL or file path (<c>tvg-logo</c>).
 	/// </summary>
-	public string? TvgLogo
-	{
-		get => _tvgLogo;
-		set => SetProperty(ref _tvgLogo, value);
-	}
+	public partial string? TvgLogo { get; set; }
 
 	/// <summary>
 	/// Indicates whether the channel can be stored as it is.

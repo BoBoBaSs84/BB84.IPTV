@@ -16,41 +16,21 @@ using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.Settings;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications.Attributes;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents the view model for managing database operations such as checking, creating, and importing the database.
 /// </summary>
-public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposable
+[GenerateNotifications(fields: false)]
+public sealed partial class DatabaseViewModel : ViewModelBase, INavigateable, IDisposable
 {
 	private readonly IEventService _eventService;
 	private readonly IDatabaseService _databaseService;
 	private readonly ILogoService _logoService;
 	private readonly ApplicationSettings _settings;
 	private CancellationTokenSource? _logoCacheCancellation;
-	private LogoCacheStatusResponse _logoCacheStatus = new();
-	private bool _logosCaching;
-	private int _logoProgress;
-	private string _logoStatusMessage = string.Empty;
-	private bool _databaseChecked;
-	private bool _databaseChecking;
-	private bool _databaseCreated;
-	private bool _databaseCreating;
-	private bool _databaseSynchronized;
-	private bool _databaseSynchronizing;
-	private int _syncProgress;
-	private int _syncProgressMaximum = 100;
-	private string _syncStatusMessage = string.Empty;
-	private AsyncActionCommand? _checkDatabaseCommand;
-	private AsyncActionCommand? _createDatabaseCommand;
-	private AsyncActionCommand? _synchronizeDatabaseCommand;
-	private AsyncActionCommand? _cacheLogosCommand;
-	private ActionCommand? _cancelLogoCacheCommand;
-	private AsyncActionCommand? _clearLogoCacheCommand;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DatabaseViewModel"/> class.
@@ -65,6 +45,10 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 		_databaseService = databaseService;
 		_logoService = logoService;
 		_settings = settings;
+		_logoCacheStatus = new();
+		_logoStatusMessage = string.Empty;
+		_syncProgressMaximum = 100;
+		_syncStatusMessage = string.Empty;
 
 		_eventService.Subscribe<CatalogSyncProgressEvent>(OnCatalogSyncProgress);
 		_eventService.Subscribe<LogoCacheProgressEvent>(OnLogoCacheProgress);
@@ -81,102 +65,49 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 	/// <summary>
 	/// Indicates whether the database has been checked or not.
 	/// </summary>
-	public bool DatabaseChecked
-	{
-		get => _databaseChecked;
-		set => SetProperty(ref _databaseChecked, value);
-	}
+	public partial bool DatabaseChecked { get; set; }
 
 	/// <summary>
 	/// Indicates whether the database is being checked or not.
 	/// </summary>
-	public bool DatabaseChecking
-	{
-		get => _databaseChecking;
-		set => SetProperty(ref _databaseChecking, value);
-	}
+	public partial bool DatabaseChecking { get; set; }
 
 	/// <summary>
 	/// Indicates whether the database has been created or not.
 	/// </summary>
-	public bool DatabaseCreated
-	{
-		get => _databaseCreated;
-		private set => SetProperty(ref _databaseCreated, value);
-	}
+	public partial bool DatabaseCreated { get; private set; }
 
 	/// <summary>
 	/// Indicates whether the database is being created or not.
 	/// </summary>
-	public bool DatabaseCreating
-	{
-		get => _databaseCreating;
-		private set => SetProperty(ref _databaseCreating, value);
-	}
+	public partial bool DatabaseCreating { get; private set; }
 
 	/// <summary>
 	/// Indicates whether the catalog was synchronized in this session.
 	/// </summary>
-	public bool DatabaseSynchronized
-	{
-		get => _databaseSynchronized;
-		private set => SetProperty(ref _databaseSynchronized, value);
-	}
+	public partial bool DatabaseSynchronized { get; private set; }
 
 	/// <summary>
 	/// Indicates whether the catalog is being synchronized.
 	/// </summary>
-	public bool DatabaseSynchronizing
-	{
-		get => _databaseSynchronizing;
-		private set => SetProperty(ref _databaseSynchronizing, value);
-	}
+	public partial bool DatabaseSynchronizing { get; private set; }
 
 	/// <summary>
 	/// Gets the current synchronization progress value (0-100).
 	/// </summary>
-	public int SyncProgress
-	{
-		get => _syncProgress;
-		private set => SetProperty(ref _syncProgress, value);
-	}
+	public partial int SyncProgress { get; private set; }
 
 	/// <summary>
 	/// Gets the maximum value for the synchronization progress (typically 100).
 	/// </summary>
-	public int SyncProgressMaximum
-	{
-		get => _syncProgressMaximum;
-		private set => SetProperty(ref _syncProgressMaximum, value);
-	}
+	public partial int SyncProgressMaximum { get; private set; }
 
 	/// <summary>
 	/// Gets what the synchronization is doing, e.g. which list is read.
 	/// </summary>
-	public string SyncStatusMessage
-	{
-		get => _syncStatusMessage;
-		private set => SetProperty(ref _syncStatusMessage, value);
-	}
+	public partial string SyncStatusMessage { get; private set; }
 
-	/// <summary>
-	/// The command to check the database.
-	/// </summary>
-	public IAsyncActionCommand CheckDatabaseCommand
-		=> _checkDatabaseCommand ??= new AsyncActionCommand(CheckDatabaseAsync, CanCheckDatabase, CheckDataBaseFailed);
-
-	/// <summary>
-	/// The command to create the database.
-	/// </summary>
-	public IAsyncActionCommand CreateDatabaseCommand
-		=> _createDatabaseCommand ??= new AsyncActionCommand(CreateDatabaseAsync, CanCreateDatabase, CreateDataBaseFailed);
-
-	/// <summary>
-	/// The command that brings the catalog in line with iptv-org.
-	/// </summary>
-	public IAsyncActionCommand SynchronizeDatabaseCommand
-		=> _synchronizeDatabaseCommand ??= new AsyncActionCommand(SynchronizeDatabaseAsync, CanSynchronizeDatabase, SynchronizeDatabaseFailed);
-
+	[ActionCommand(CanExecute = nameof(CanCheckDatabase), ExceptionHandler = nameof(CheckDataBaseFailed))]
 	private async Task CheckDatabaseAsync()
 	{
 		try
@@ -198,6 +129,7 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 	private void CheckDataBaseFailed(Exception exception)
 		=> _eventService.Publish(new ErrorOccuredEvent(Resources.DatabaseCheckFailed, exception));
 
+	[ActionCommand(CanExecute = nameof(CanCreateDatabase), ExceptionHandler = nameof(CreateDataBaseFailed))]
 	private async Task CreateDatabaseAsync()
 	{
 		try
@@ -219,6 +151,7 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 	private void CreateDataBaseFailed(Exception exception)
 		=> _eventService.Publish(new ErrorOccuredEvent(Resources.DatabaseCreateFailed, exception));
 
+	[ActionCommand(CanExecute = nameof(CanSynchronizeDatabase), ExceptionHandler = nameof(SynchronizeDatabaseFailed))]
 	private async Task SynchronizeDatabaseAsync()
 	{
 		try
@@ -283,12 +216,8 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 	/// <summary>
 	/// Gets what the logo cache holds.
 	/// </summary>
-	[NotifyChanged(nameof(LogoCacheMissingMessage))]
-	public LogoCacheStatusResponse LogoCacheStatus
-	{
-		get => _logoCacheStatus;
-		private set => SetProperty(ref _logoCacheStatus, value);
-	}
+	[AlsoNotify(nameof(LogoCacheMissingMessage))]
+	public partial LogoCacheStatusResponse LogoCacheStatus { get; private set; }
 
 	/// <summary>
 	/// Gets how many logos are not cached yet, e.g. "42 missing".
@@ -299,47 +228,17 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 	/// <summary>
 	/// Indicates whether logos are being downloaded.
 	/// </summary>
-	public bool LogosCaching
-	{
-		get => _logosCaching;
-		private set => SetProperty(ref _logosCaching, value);
-	}
+	public partial bool LogosCaching { get; private set; }
 
 	/// <summary>
 	/// Gets the progress of the running download in percent.
 	/// </summary>
-	public int LogoProgress
-	{
-		get => _logoProgress;
-		private set => SetProperty(ref _logoProgress, value);
-	}
+	public partial int LogoProgress { get; private set; }
 
 	/// <summary>
 	/// Gets what the logo cache is doing, e.g. how many logos are cached.
 	/// </summary>
-	public string LogoStatusMessage
-	{
-		get => _logoStatusMessage;
-		private set => SetProperty(ref _logoStatusMessage, value);
-	}
-
-	/// <summary>
-	/// The command to download the logos that are not cached yet.
-	/// </summary>
-	public IAsyncActionCommand CacheLogosCommand
-		=> _cacheLogosCommand ??= new AsyncActionCommand(CacheLogosAsync, () => !LogosCaching, LogoOperationFailed);
-
-	/// <summary>
-	/// The command to stop a running download, the logos downloaded so far are kept.
-	/// </summary>
-	public IActionCommand CancelLogoCacheCommand
-		=> _cancelLogoCacheCommand ??= new ActionCommand(() => _logoCacheCancellation?.Cancel(), () => LogosCaching);
-
-	/// <summary>
-	/// The command to delete every cached logo.
-	/// </summary>
-	public IAsyncActionCommand ClearLogoCacheCommand
-		=> _clearLogoCacheCommand ??= new AsyncActionCommand(ClearLogoCacheAsync, () => !LogosCaching, LogoOperationFailed);
+	public partial string LogoStatusMessage { get; private set; }
 
 	/// <summary>
 	/// Reads what the logo cache holds, e.g. when the screen is shown.
@@ -414,6 +313,7 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 		_logoCacheCancellation = null;
 	}
 
+	[ActionCommand(CanExecute = nameof(CanRunLogoOperation), ExceptionHandler = nameof(LogoOperationFailed))]
 	private async Task CacheLogosAsync()
 	{
 		CancellationTokenSource tokenSource = new();
@@ -448,6 +348,7 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(CanRunLogoOperation), ExceptionHandler = nameof(LogoOperationFailed))]
 	private async Task ClearLogoCacheAsync()
 	{
 		int deleted = await _logoService
@@ -457,6 +358,13 @@ public sealed class DatabaseViewModel : ViewModelBase, INavigateable, IDisposabl
 		await LoadLogoCacheStatusAsync().ConfigureAwait(true);
 		LogoStatusMessage = Resources.LogoCacheCleared.FormatMessage(deleted);
 	}
+
+	[ActionCommand(CanExecute = nameof(LogosCaching))]
+	private void CancelLogoCache()
+		=> _logoCacheCancellation?.Cancel();
+
+	private bool CanRunLogoOperation
+		=> !LogosCaching;
 
 	private void LogoOperationFailed(Exception exception)
 	{

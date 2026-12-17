@@ -19,9 +19,7 @@ using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 using BB84.IPTV.M3U.Editor.Domain.Models;
-using BB84.Notifications.Attributes;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
@@ -32,7 +30,8 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 /// Channels are added to the playlist that is open in the editor, the editor itself stays on the
 /// playlist screen, so the added entries are saved with the playlist as usual.
 /// </remarks>
-public sealed class CatalogViewModel : ViewModelBase, INavigateable
+[GenerateNotifications(fields: false, partialMethods: true)]
+public sealed partial class CatalogViewModel : ViewModelBase, INavigateable
 {
 	/// <summary>
 	/// The number of channels per page, a compromise between the number of pages and the time one page takes.
@@ -48,34 +47,7 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 	private readonly ICustomChannelService _customChannelService;
 	private readonly INotificationService _notificationService;
 	private readonly IEventService _eventService;
-	private string _searchText = string.Empty;
-	private CatalogFilterValue? _selectedCountry;
-	private CatalogFilterValue? _selectedLanguage;
-	private CatalogFilterValue? _selectedCategory;
-	private bool _includeNsfw;
-	private bool _includeWithoutStream;
-	private bool _isBusy;
 	private bool _filtersLoaded;
-	private string _resultMessage = string.Empty;
-	private int _pageNumber = 1;
-	private int _totalPages;
-	private int _totalCount;
-	private int _customChannelPageNumber = 1;
-	private int _customChannelTotalPages;
-	private CatalogChannelViewModel? _selectedChannel;
-	private CustomChannelViewModel? _selectedCustomChannel;
-	private AsyncActionCommand? _searchCommand;
-	private AsyncActionCommand? _previousPageCommand;
-	private AsyncActionCommand? _nextPageCommand;
-	private ActionCommand? _resetFiltersCommand;
-	private ActionCommand? _addChannelCommand;
-	private ActionCommand? _addAllChannelsCommand;
-	private ActionCommand? _newCustomChannelCommand;
-	private AsyncActionCommand? _saveCustomChannelCommand;
-	private AsyncActionCommand? _deleteCustomChannelCommand;
-	private ActionCommand? _addCustomChannelCommand;
-	private AsyncActionCommand? _previousCustomChannelPageCommand;
-	private AsyncActionCommand? _nextCustomChannelPageCommand;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CatalogViewModel"/> class.
@@ -92,6 +64,10 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 		_notificationService = notificationService;
 		_eventService = eventService;
 		Editor = editor;
+		_searchText = string.Empty;
+		_resultMessage = string.Empty;
+		_pageNumber = 1;
+		_customChannelPageNumber = 1;
 
 		// The commands depend on the editor, the selection and the result, the UI only re-queries them when told so.
 		Editor.PropertyChanged += (s, e) => RaiseCommandStatesChanged();
@@ -132,94 +108,54 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Gets or sets the text the channel name or the iptv-org identifier must contain.
 	/// </summary>
-	public string SearchText
-	{
-		get => _searchText;
-		set => SetProperty(ref _searchText, value);
-	}
+	public partial string SearchText { get; set; }
 
 	/// <summary>
 	/// Gets or sets the country the channels must be based in, <see langword="null"/> for all countries.
 	/// </summary>
-	public CatalogFilterValue? SelectedCountry
-	{
-		get => _selectedCountry;
-		set => SetProperty(ref _selectedCountry, value);
-	}
+	public partial CatalogFilterValue? SelectedCountry { get; set; }
 
 	/// <summary>
 	/// Gets or sets the language the channels must broadcast in, <see langword="null"/> for all languages.
 	/// </summary>
-	public CatalogFilterValue? SelectedLanguage
-	{
-		get => _selectedLanguage;
-		set => SetProperty(ref _selectedLanguage, value);
-	}
+	public partial CatalogFilterValue? SelectedLanguage { get; set; }
 
 	/// <summary>
 	/// Gets or sets the category the channels must belong to, <see langword="null"/> for all categories.
 	/// </summary>
-	public CatalogFilterValue? SelectedCategory
-	{
-		get => _selectedCategory;
-		set => SetProperty(ref _selectedCategory, value);
-	}
+	public partial CatalogFilterValue? SelectedCategory { get; set; }
 
 	/// <summary>
 	/// Gets or sets a value indicating whether channels marked as NSFW are part of the result.
 	/// </summary>
-	public bool IncludeNsfw
-	{
-		get => _includeNsfw;
-		set => SetProperty(ref _includeNsfw, value);
-	}
+	public partial bool IncludeNsfw { get; set; }
 
 	/// <summary>
 	/// Gets or sets a value indicating whether channels without a stream are part of the result.
 	/// </summary>
-	public bool IncludeWithoutStream
-	{
-		get => _includeWithoutStream;
-		set => SetProperty(ref _includeWithoutStream, value);
-	}
+	public partial bool IncludeWithoutStream { get; set; }
 
 	/// <summary>
 	/// Gets the result of the last search, e.g. the page and the number of channels found.
 	/// </summary>
-	public string ResultMessage
-	{
-		get => _resultMessage;
-		private set => SetProperty(ref _resultMessage, value);
-	}
+	public partial string ResultMessage { get; private set; }
 
 	/// <summary>
 	/// Gets the number of the page that is shown, the first page is page one.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage))]
-	public int PageNumber
-	{
-		get => _pageNumber;
-		private set => SetProperty(ref _pageNumber, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage))]
+	public partial int PageNumber { get; private set; }
 
 	/// <summary>
 	/// Gets the number of pages the result has.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage))]
-	public int TotalPages
-	{
-		get => _totalPages;
-		private set => SetProperty(ref _totalPages, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage))]
+	public partial int TotalPages { get; private set; }
 
 	/// <summary>
 	/// Gets the number of channels the search found, not only the ones on the page.
 	/// </summary>
-	public int TotalCount
-	{
-		get => _totalCount;
-		private set => SetProperty(ref _totalCount, value);
-	}
+	public partial int TotalCount { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a page before the shown one exists.
@@ -236,20 +172,12 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Indicates whether the view model is busy performing a long-running operation.
 	/// </summary>
-	public bool IsBusy
-	{
-		get => _isBusy;
-		private set => SetProperty(ref _isBusy, value);
-	}
+	public partial bool IsBusy { get; private set; }
 
 	/// <summary>
 	/// Gets or sets the selected catalog channel.
 	/// </summary>
-	public CatalogChannelViewModel? SelectedChannel
-	{
-		get => _selectedChannel;
-		set => SetProperty(ref _selectedChannel, value);
-	}
+	public partial CatalogChannelViewModel? SelectedChannel { get; set; }
 
 	/// <summary>
 	/// Indicates whether a custom channel is selected, so the detail panel is shown.
@@ -260,98 +188,64 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Gets or sets the selected user defined channel.
 	/// </summary>
-	[NotifyChanged(nameof(SelectedCustomChannelVisible))]
-	public CustomChannelViewModel? SelectedCustomChannel
-	{
-		get => _selectedCustomChannel;
-		set
-		{
-			_selectedCustomChannel?.PropertyChanged -= OnCustomChannelPropertyChanged;
+	[AlsoNotify(nameof(SelectedCustomChannelVisible))]
+	public partial CustomChannelViewModel? SelectedCustomChannel { get; set; }
 
-			if (SetProperty(ref _selectedCustomChannel, value) && value is not null)
-				value.PropertyChanged += OnCustomChannelPropertyChanged;
-		}
+	partial void OnSelectedCustomChannelChanged(CustomChannelViewModel? oldValue, CustomChannelViewModel? newValue)
+	{
+		oldValue?.PropertyChanged -= OnCustomChannelPropertyChanged;
+		newValue?.PropertyChanged += OnCustomChannelPropertyChanged;
 	}
 
-	/// <summary>
-	/// Gets the command that searches the catalog with the current filter.
-	/// </summary>
-	public IAsyncActionCommand SearchCommand
-		=> _searchCommand ??= new AsyncActionCommand(SearchAsync, () => !IsBusy, OnError);
+	private bool CanSearch
+		=> !IsBusy;
 
-	/// <summary>
-	/// Gets the command that shows the page before the shown one.
-	/// </summary>
-	public IAsyncActionCommand PreviousPageCommand
-		=> _previousPageCommand ??= new AsyncActionCommand(() => LoadPageAsync(PageNumber - 1), () => !IsBusy && HasPreviousPage, OnError);
+	[ActionCommand(CanExecute = nameof(CanPreviousPage), ExceptionHandler = nameof(OnError))]
+	private Task PreviousPageAsync()
+		=> LoadPageAsync(PageNumber - 1);
 
-	/// <summary>
-	/// Gets the command that shows the page after the shown one.
-	/// </summary>
-	public IAsyncActionCommand NextPageCommand
-		=> _nextPageCommand ??= new AsyncActionCommand(() => LoadPageAsync(PageNumber + 1), () => !IsBusy && HasNextPage, OnError);
+	private bool CanPreviousPage
+		=> !IsBusy && HasPreviousPage;
 
-	/// <summary>
-	/// Gets the command that clears the filter and the result.
-	/// </summary>
-	public IActionCommand ResetFiltersCommand
-		=> _resetFiltersCommand ??= new ActionCommand(ResetFilters, () => !IsBusy);
+	[ActionCommand(CanExecute = nameof(CanNextPage), ExceptionHandler = nameof(OnError))]
+	private Task NextPageAsync()
+		=> LoadPageAsync(PageNumber + 1);
 
-	/// <summary>
-	/// Gets the command that adds the selected catalog channel to the open playlist.
-	/// </summary>
-	public IActionCommand AddChannelCommand
-		=> _addChannelCommand ??= new ActionCommand(AddSelectedChannel, () => CanAddToPlaylist && SelectedChannel is not null);
+	private bool CanNextPage
+		=> !IsBusy && HasNextPage;
 
-	/// <summary>
-	/// Gets the command that adds all found catalog channels to the open playlist.
-	/// </summary>
-	public IActionCommand AddAllChannelsCommand
-		=> _addAllChannelsCommand ??= new ActionCommand(AddAllChannels, () => CanAddToPlaylist && Channels.Count > 0);
+	private bool CanResetFilters
+		=> !IsBusy;
 
-	/// <summary>
-	/// Gets the command that starts a new, unsaved custom channel.
-	/// </summary>
-	public IActionCommand NewCustomChannelCommand
-		=> _newCustomChannelCommand ??= new ActionCommand(NewCustomChannel, () => !IsBusy);
+	private bool CanAddChannel
+		=> CanAddToPlaylist && SelectedChannel is not null;
 
-	/// <summary>
-	/// Gets the command that stores the selected custom channel.
-	/// </summary>
-	public IAsyncActionCommand SaveCustomChannelCommand
-		=> _saveCustomChannelCommand ??= new AsyncActionCommand(SaveCustomChannelAsync, () => !IsBusy && SelectedCustomChannel?.IsValid is true, OnError);
+	private bool CanAddAllChannels
+		=> CanAddToPlaylist && Channels.Count > 0;
 
-	/// <summary>
-	/// Gets the command that deletes the selected custom channel after a confirmation.
-	/// </summary>
-	public IAsyncActionCommand DeleteCustomChannelCommand
-		=> _deleteCustomChannelCommand ??= new AsyncActionCommand(DeleteCustomChannelAsync, () => !IsBusy && SelectedCustomChannel is not null, OnError);
+	private bool CanNewCustomChannel
+		=> !IsBusy;
 
-	/// <summary>
-	/// Gets the command that adds the selected custom channel to the open playlist.
-	/// </summary>
-	public IActionCommand AddCustomChannelCommand
-		=> _addCustomChannelCommand ??= new ActionCommand(AddSelectedCustomChannel, () => CanAddToPlaylist && SelectedCustomChannel?.IsValid is true);
+	private bool CanSaveCustomChannel
+		=> !IsBusy && SelectedCustomChannel?.IsValid is true;
+
+	private bool CanDeleteCustomChannel
+		=> !IsBusy && SelectedCustomChannel is not null;
+
+	private bool CanAddCustomChannel
+		=> CanAddToPlaylist && SelectedCustomChannel?.IsValid is true;
 
 	/// <summary>
 	/// Gets the number of the custom channel page that is shown, the first page is page one.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousCustomChannelPage), nameof(HasNextCustomChannelPage), nameof(HasMultipleCustomChannelPages), nameof(CustomChannelPageStatus))]
-	public int CustomChannelPageNumber
-	{
-		get => _customChannelPageNumber;
-		private set => SetProperty(ref _customChannelPageNumber, value);
-	}
+	[AlsoNotify(nameof(HasPreviousCustomChannelPage), nameof(HasNextCustomChannelPage), nameof(HasMultipleCustomChannelPages), nameof(CustomChannelPageStatus))]
+	public partial int CustomChannelPageNumber { get; private set; }
 
 	/// <summary>
 	/// Gets the number of pages the stored custom channels fill.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousCustomChannelPage), nameof(HasNextCustomChannelPage), nameof(HasMultipleCustomChannelPages), nameof(CustomChannelPageStatus))]
-	public int CustomChannelTotalPages
-	{
-		get => _customChannelTotalPages;
-		private set => SetProperty(ref _customChannelTotalPages, value);
-	}
+	[AlsoNotify(nameof(HasPreviousCustomChannelPage), nameof(HasNextCustomChannelPage), nameof(HasMultipleCustomChannelPages), nameof(CustomChannelPageStatus))]
+	public partial int CustomChannelTotalPages { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a custom channel page before the shown one exists.
@@ -377,17 +271,19 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 	public string CustomChannelPageStatus
 		=> Resources.PageStatus.FormatMessage(CustomChannelPageNumber, CustomChannelTotalPages);
 
-	/// <summary>
-	/// Gets the command that shows the custom channel page before the shown one.
-	/// </summary>
-	public IAsyncActionCommand PreviousCustomChannelPageCommand
-		=> _previousCustomChannelPageCommand ??= new AsyncActionCommand(() => LoadCustomChannelPageAsync(CustomChannelPageNumber - 1), () => !IsBusy && HasPreviousCustomChannelPage, OnError);
+	[ActionCommand(CanExecute = nameof(CanPreviousCustomChannelPage), ExceptionHandler = nameof(OnError))]
+	private Task PreviousCustomChannelPageAsync()
+		=> LoadCustomChannelPageAsync(CustomChannelPageNumber - 1);
 
-	/// <summary>
-	/// Gets the command that shows the custom channel page after the shown one.
-	/// </summary>
-	public IAsyncActionCommand NextCustomChannelPageCommand
-		=> _nextCustomChannelPageCommand ??= new AsyncActionCommand(() => LoadCustomChannelPageAsync(CustomChannelPageNumber + 1), () => !IsBusy && HasNextCustomChannelPage, OnError);
+	private bool CanPreviousCustomChannelPage
+		=> !IsBusy && HasPreviousCustomChannelPage;
+
+	[ActionCommand(CanExecute = nameof(CanNextCustomChannelPage), ExceptionHandler = nameof(OnError))]
+	private Task NextCustomChannelPageAsync()
+		=> LoadCustomChannelPageAsync(CustomChannelPageNumber + 1);
+
+	private bool CanNextCustomChannelPage
+		=> !IsBusy && HasNextCustomChannelPage;
 
 	/// <summary>
 	/// Loads like <see cref="LoadAsync"/> and reports a failure instead of throwing.
@@ -445,6 +341,7 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Searches with the current filter, starting again at the first page.
 	/// </summary>
+	[ActionCommand(CanExecute = nameof(CanSearch), ExceptionHandler = nameof(OnError))]
 	private async Task SearchAsync()
 		=> await LoadPageAsync(1).ConfigureAwait(true);
 
@@ -488,6 +385,7 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(CanResetFilters))]
 	private void ResetFilters()
 	{
 		SearchText = string.Empty;
@@ -504,15 +402,18 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 		TotalCount = 0;
 	}
 
+	[ActionCommand(Name = "AddChannelCommand", CanExecute = nameof(CanAddChannel))]
 	private void AddSelectedChannel()
 	{
 		if (SelectedChannel is { } channel)
 			AddEntries([channel.Channel.ToEntry()]);
 	}
 
+	[ActionCommand(CanExecute = nameof(CanAddAllChannels))]
 	private void AddAllChannels()
 		=> AddEntries([.. Channels.Select(channel => channel.Channel.ToEntry())]);
 
+	[ActionCommand(Name = "AddCustomChannelCommand", CanExecute = nameof(CanAddCustomChannel))]
 	private void AddSelectedCustomChannel()
 	{
 		if (SelectedCustomChannel is { IsValid: true } channel)
@@ -532,6 +433,7 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 			PublishStatus(Resources.CatalogChannelsAdded.FormatMessage(added, Editor.Name));
 	}
 
+	[ActionCommand(CanExecute = nameof(CanNewCustomChannel))]
 	private void NewCustomChannel()
 	{
 		CustomChannelViewModel channel = new(Resources.NewCustomChannelName);
@@ -539,6 +441,7 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 		SelectedCustomChannel = channel;
 	}
 
+	[ActionCommand(CanExecute = nameof(CanSaveCustomChannel), ExceptionHandler = nameof(OnError))]
 	private async Task SaveCustomChannelAsync()
 	{
 		if (SelectedCustomChannel is not { IsValid: true } channel)
@@ -575,6 +478,7 @@ public sealed class CatalogViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(CanDeleteCustomChannel), ExceptionHandler = nameof(OnError))]
 	private async Task DeleteCustomChannelAsync()
 	{
 		if (SelectedCustomChannel is not { } channel)

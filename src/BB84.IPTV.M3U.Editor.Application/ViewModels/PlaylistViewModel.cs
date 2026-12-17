@@ -19,14 +19,15 @@ using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
 using BB84.IPTV.M3U.Editor.Domain.Enumerators;
 using BB84.IPTV.M3U.Editor.Domain.Models;
-using BB84.Notifications.Attributes;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents the editor of one stored playlist: its name, header and entries.
 /// </summary>
-public sealed class PlaylistViewModel : ViewModelBase
+[GenerateNotifications(fields: false, partialMethods: true)]
+public sealed partial class PlaylistViewModel : ViewModelBase
 {
 	private readonly IPlaylistService _playlistService;
 	private readonly IFileService _fileService;
@@ -35,17 +36,7 @@ public sealed class PlaylistViewModel : ViewModelBase
 	private readonly IClipboardService _clipboardService;
 	private readonly IEventService _eventService;
 	private IReadOnlyDictionary<string, string> _pathsByUrl = new Dictionary<string, string>();
-	private int? _playlistId;
-	private string _name = string.Empty;
-	private string _urlTvg = string.Empty;
-	private int _cache;
-	private Deinterlace _deinterlace;
-	private int _refresh;
 	private string? _additionalAttributes;
-	private IEntry? _selectedEntry;
-	private bool _isDirty;
-	private bool _isBusy;
-	private bool _isSorted;
 	private bool _suppressDirtyTracking;
 
 	/// <summary>
@@ -71,6 +62,8 @@ public sealed class PlaylistViewModel : ViewModelBase
 		_fileDialogService = fileDialogService;
 		_clipboardService = clipboardService;
 		_eventService = eventService;
+		_name = string.Empty;
+		_urlTvg = string.Empty;
 		Entries = [];
 		Entries.CollectionChanged += (s, e) => OnEntriesCollectionChanged(e);
 	}
@@ -78,12 +71,8 @@ public sealed class PlaylistViewModel : ViewModelBase
 	/// <summary>
 	/// Gets the identifier of the stored playlist being edited, <see langword="null"/> if none is open.
 	/// </summary>
-	[NotifyChanged(nameof(HasPlaylist))]
-	public int? PlaylistId
-	{
-		get => _playlistId;
-		private set => SetProperty(ref _playlistId, value);
-	}
+	[AlsoNotify(nameof(HasPlaylist))]
+	public partial int? PlaylistId { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a stored playlist is open in the editor.
@@ -94,47 +83,27 @@ public sealed class PlaylistViewModel : ViewModelBase
 	/// <summary>
 	/// Gets or sets the name of the playlist.
 	/// </summary>
-	public string Name
-	{
-		get => _name;
-		set => SetPropertyAndMarkDirty(ref _name, value);
-	}
+	public partial string Name { get; set; }
 
 	/// <summary>
 	/// Gets or sets the URL for the TV guide.
 	/// </summary>
-	public string UrlTvg
-	{
-		get => _urlTvg;
-		set => SetPropertyAndMarkDirty(ref _urlTvg, value);
-	}
+	public partial string UrlTvg { get; set; }
 
 	/// <summary>
 	/// Gets or sets the cache period in milliseconds.
 	/// </summary>
-	public int Cache
-	{
-		get => _cache;
-		set => SetPropertyAndMarkDirty(ref _cache, value);
-	}
+	public partial int Cache { get; set; }
 
 	/// <summary>
 	/// Gets or sets the deinterlace method.
 	/// </summary>
-	public Deinterlace Deinterlace
-	{
-		get => _deinterlace;
-		set => SetPropertyAndMarkDirty(ref _deinterlace, value);
-	}
+	public partial Deinterlace Deinterlace { get; set; }
 
 	/// <summary>
 	/// Gets or sets the refresh period in seconds.
 	/// </summary>
-	public int Refresh
-	{
-		get => _refresh;
-		set => SetPropertyAndMarkDirty(ref _refresh, value);
-	}
+	public partial int Refresh { get; set; }
 
 	/// <summary>
 	/// Indicates whether the selected entry is visible.
@@ -145,12 +114,8 @@ public sealed class PlaylistViewModel : ViewModelBase
 	/// <summary>
 	/// Gets or sets the currently selected playlist entry.
 	/// </summary>
-	[NotifyChanged(nameof(SelectedEntryVisible), nameof(SelectedEntryLogoPath))]
-	public IEntry? SelectedEntry
-	{
-		get => _selectedEntry;
-		set => SetProperty(ref _selectedEntry, value);
-	}
+	[AlsoNotify(nameof(SelectedEntryVisible), nameof(SelectedEntryLogoPath))]
+	public partial IEntry? SelectedEntry { get; set; }
 
 	/// <summary>
 	/// Gets the cached file the logo of the selected entry stands for, <see langword="null"/> if the
@@ -175,12 +140,8 @@ public sealed class PlaylistViewModel : ViewModelBase
 	/// Sorting a view does not change the order of <see cref="Entries"/>, which is the order the
 	/// playlist is written in, so the entries are not reordered while a sort is applied.
 	/// </remarks>
-	[NotifyChanged(nameof(CanReorderEntries))]
-	public bool IsSorted
-	{
-		get => _isSorted;
-		set => SetProperty(ref _isSorted, value);
-	}
+	[AlsoNotify(nameof(CanReorderEntries))]
+	public partial bool IsSorted { get; set; }
 
 	/// <summary>
 	/// Indicates whether the entries can be reordered, which needs the row order to be the playlist order.
@@ -191,28 +152,14 @@ public sealed class PlaylistViewModel : ViewModelBase
 	/// <summary>
 	/// Indicates whether the playlist has unsaved changes.
 	/// </summary>
-	public bool IsDirty
-	{
-		get => _isDirty;
-		private set
-		{
-			if (SetProperty(ref _isDirty, value))
-				RaisePropertyChanged(nameof(CanSave));
-		}
-	}
+	[AlsoNotify(nameof(CanSave))]
+	public partial bool IsDirty { get; private set; }
 
 	/// <summary>
 	/// Indicates whether the view model is busy performing a long-running operation.
 	/// </summary>
-	public bool IsBusy
-	{
-		get => _isBusy;
-		private set
-		{
-			if (SetProperty(ref _isBusy, value))
-				RaisePropertyChanged(nameof(CanSave));
-		}
-	}
+	[AlsoNotify(nameof(CanSave))]
+	public partial bool IsBusy { get; private set; }
 
 	/// <summary>
 	/// Gets the reason why the playlist cannot be saved, <see langword="null"/> if it is valid.
@@ -581,11 +528,20 @@ public sealed class PlaylistViewModel : ViewModelBase
 		return Uri.TryCreate(logo, UriKind.Absolute, out Uri? uri) && !uri.IsFile ? null : logo;
 	}
 
-	private void SetPropertyAndMarkDirty<T>(ref T field, T value, [System.Runtime.CompilerServices.CallerMemberName] string propertyName = "")
-	{
-		if (SetProperty(ref field, value, propertyName))
-			MarkDirty();
-	}
+	partial void OnNameChanged(string value)
+		=> MarkDirty();
+
+	partial void OnUrlTvgChanged(string value)
+		=> MarkDirty();
+
+	partial void OnCacheChanged(int value)
+		=> MarkDirty();
+
+	partial void OnDeinterlaceChanged(Deinterlace value)
+		=> MarkDirty();
+
+	partial void OnRefreshChanged(int value)
+		=> MarkDirty();
 
 	private void OnEntriesCollectionChanged(NotifyCollectionChangedEventArgs e)
 	{

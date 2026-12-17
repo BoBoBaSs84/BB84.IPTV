@@ -5,20 +5,16 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications.Attributes;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents one entry of a playlist in the guide mapping table, editable in every column.
 /// </summary>
-public sealed class GuideMappingViewModel : ViewModelBase
+[GenerateNotifications(fields: false)]
+public sealed partial class GuideMappingViewModel : ViewModelBase
 {
-	private string? _site;
-	private string? _siteId;
-	private string? _lang;
-	private string? _xmltvId;
-	private string? _displayName;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="GuideMappingViewModel"/> class.
@@ -68,50 +64,30 @@ public sealed class GuideMappingViewModel : ViewModelBase
 	/// <summary>
 	/// Gets or sets the site the guide is grabbed from, e.g. <c>example.com</c>.
 	/// </summary>
-	[NotifyChanged(nameof(IsComplete))]
-	public string? Site
-	{
-		get => _site;
-		set => SetProperty(ref _site, value);
-	}
+	[AlsoNotify(nameof(IsComplete))]
+	public partial string? Site { get; set; }
 
 	/// <summary>
 	/// Gets or sets the identifier the channel has on the site.
 	/// </summary>
-	[NotifyChanged(nameof(IsComplete))]
-	public string? SiteId
-	{
-		get => _siteId;
-		set => SetProperty(ref _siteId, value);
-	}
+	[AlsoNotify(nameof(IsComplete))]
+	public partial string? SiteId { get; set; }
 
 	/// <summary>
 	/// Gets or sets the language of the guide, e.g. <c>de</c>.
 	/// </summary>
-	public string? Lang
-	{
-		get => _lang;
-		set => SetProperty(ref _lang, value);
-	}
+	public partial string? Lang { get; set; }
 
 	/// <summary>
 	/// Gets or sets the identifier the guide is written under.
 	/// </summary>
-	[NotifyChanged(nameof(IsComplete))]
-	public string? XmltvId
-	{
-		get => _xmltvId;
-		set => SetProperty(ref _xmltvId, value);
-	}
+	[AlsoNotify(nameof(IsComplete))]
+	public partial string? XmltvId { get; set; }
 
 	/// <summary>
 	/// Gets or sets the name written into the <c>channels.xml</c>.
 	/// </summary>
-	public string? DisplayName
-	{
-		get => _displayName;
-		set => SetProperty(ref _displayName, value);
-	}
+	public partial string? DisplayName { get; set; }
 
 	/// <summary>
 	/// Indicates whether the row holds everything a <c>channels.xml</c> entry needs.

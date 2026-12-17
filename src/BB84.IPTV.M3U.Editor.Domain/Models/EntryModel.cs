@@ -3,32 +3,22 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-#pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring as nullable.
-// Copyright: 2026 Robert Peter Meyer
-// License: MIT
-//
-// This source code is licensed under the MIT license found in the
-// LICENSE file in the root directory of this source tree.
+using System.Collections;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
-using BB84.Notifications;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Domain.Models;
 
 /// <summary>
 /// Represents a media track entry in an M3U playlist.
 /// </summary>
-public sealed class EntryModel : ValidatableObject, IEntry
+[GenerateNotifications(partialMethods: true)]
+[GenerateValidator]
+public sealed partial class EntryModel : IEntry, INotifyDataErrorInfo
 {
-	private int _duration;
-	private string _title;
-	private string _filePath;
-	private string? _grouping;
-	private string? _directives;
-	private string? _channel;
-	private string? _feed;
-
 	/// <summary>
 	/// Initializes a new instance of the <see cref="EntryModel"/> class.
 	/// </summary>
@@ -66,58 +56,44 @@ public sealed class EntryModel : ValidatableObject, IEntry
 	/// <remarks>
 	/// The default value is -1, indicating an unknown duration.
 	/// </remarks>
-	public int Duration
-	{
-		get => _duration;
-		set => SetProperty(ref _duration, value);
-	}
+	public partial int Duration { get; set; }
 
 	/// <inheritdoc/>
-	public string Title
-	{
-		get => _title;
-		set => SetProperty(ref _title, value);
-	}
+	public partial string Title { get; set; }
 
 	/// <inheritdoc/>
 	/// <remarks>
 	/// Required, an entry without a link cannot be played.
 	/// </remarks>
 	[Required(AllowEmptyStrings = false)]
-	public string FilePath
-	{
-		get => _filePath;
-		set => SetPropertyAndValidate(ref _filePath, value);
-	}
+	public partial string FilePath { get; set; }
 
 	/// <inheritdoc/>
-	public string? Grouping
-	{
-		get => _grouping;
-		set => SetProperty(ref _grouping, value);
-	}
+	public partial string? Grouping { get; set; }
 
 	/// <inheritdoc/>
-	public string? Directives
-	{
-		get => _directives;
-		set => SetProperty(ref _directives, value);
-	}
+	public partial string? Directives { get; set; }
 
 	/// <inheritdoc/>
-	public string? Channel
-	{
-		get => _channel;
-		set => SetProperty(ref _channel, value);
-	}
+	public partial string? Channel { get; set; }
 
 	/// <inheritdoc/>
-	public string? Feed
-	{
-		get => _feed;
-		set => SetProperty(ref _feed, value);
-	}
+	public partial string? Feed { get; set; }
 
 	/// <inheritdoc/>
 	public IMetadata Metadata { get; }
+
+	/// <inheritdoc/>
+	public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
+
+	/// <inheritdoc/>
+	public bool HasErrors
+		=> Validate().Count > 0;
+
+	/// <inheritdoc/>
+	public IEnumerable GetErrors(string? propertyName)
+		=> string.IsNullOrEmpty(propertyName) ? Validate().SelectMany(entry => entry.Value) : Validate(propertyName);
+
+	partial void OnFilePathChanged(string value)
+		=> ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(nameof(FilePath)));
 }
