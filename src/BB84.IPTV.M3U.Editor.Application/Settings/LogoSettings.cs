@@ -5,7 +5,6 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Contracts.Requests;
 using BB84.IPTV.M3U.Editor.Application.Enumerators;
-using BB84.IPTV.M3U.Editor.Application.Settings.Base;
 using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.Settings;
@@ -15,9 +14,9 @@ namespace BB84.IPTV.M3U.Editor.Application.Settings;
 /// of an entry whose logo is cached.
 /// </summary>
 [GenerateNotifications(fields: false)]
-public sealed partial class LogoSettings : SettingsBase
+public sealed partial class LogoSettings
 {
-	private int _maxParallelDownloads = 4;
+	private int _maxParallelDownloads;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LogoSettings"/> class with the default values.
@@ -26,6 +25,7 @@ public sealed partial class LogoSettings : SettingsBase
 	{
 		UseLocalPathsOnExport = true;
 		ExportPathStyle = LogoPathStyle.Absolute;
+		MaxParallelDownloads = 4;
 	}
 
 	/// <summary>

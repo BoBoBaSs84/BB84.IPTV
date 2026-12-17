@@ -3,7 +3,6 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Settings.Base;
 using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.Settings;
@@ -13,7 +12,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Settings;
 /// such as command timeout and maximum batch size for bulk operations.
 /// </summary>
 [GenerateNotifications(fields: false)]
-public sealed partial class DatabaseSettings : SettingsBase
+public sealed partial class DatabaseSettings
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="DatabaseSettings"/> class with the default values.

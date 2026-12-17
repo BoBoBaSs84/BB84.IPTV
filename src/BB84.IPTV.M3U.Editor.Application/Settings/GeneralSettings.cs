@@ -4,7 +4,6 @@
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Enumerators;
-using BB84.IPTV.M3U.Editor.Application.Settings.Base;
 using BB84.SourceGenerators.Attributes;
 
 using Microsoft.Extensions.Logging;
@@ -16,7 +15,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Settings;
 /// that affect the overall behavior of the application.
 /// </summary>
 [GenerateNotifications(fields: false)]
-public sealed partial class GeneralSettings : SettingsBase
+public sealed partial class GeneralSettings
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="GeneralSettings"/> class with the default values.

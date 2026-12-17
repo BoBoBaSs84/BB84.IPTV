@@ -3,7 +3,6 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Settings.Base;
 using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.Settings;
@@ -18,7 +17,8 @@ namespace BB84.IPTV.M3U.Editor.Application.Settings;
 /// application starts. The settings file itself always stays in the default data directory, it is
 /// what tells the application where everything else lives.
 /// </remarks>
-public sealed class PathSettings : SettingsBase
+[GenerateNotifications(fields: false)]
+public sealed partial class PathSettings
 {
 	private string _dataDirectory = string.Empty;
 	private string _logoDirectory = string.Empty;
