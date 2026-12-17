@@ -145,12 +145,11 @@ public static class LogEvents
 	/// <summary>
 	/// Holds the event ids of the events, 7000 to 7999.
 	/// </summary>
+	/// <remarks>
+	/// The range is reserved, the event service of <c>BB84.Eventing</c> does not log.
+	/// </remarks>
 	public static class Events
 	{
-		/// <summary>
-		/// An event is being published.
-		/// </summary>
-		public const int Published = 7001;
 	}
 
 	/// <summary>

@@ -5,6 +5,7 @@
 // LICENSE file in the root directory of this source tree.
 using System.Windows.Input;
 
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Requests;
@@ -19,7 +20,6 @@ using BB84.IPTV.M3U.Editor.Application.ViewModels;
 using BB84.IPTV.M3U.Editor.Domain.Enumerators;
 
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
@@ -250,7 +250,7 @@ public sealed class DatabaseViewModelTests : IDisposable
 	[TestMethod]
 	public void TheUpdateProgressShouldBeReportedWithALocalizedMessage()
 	{
-		EventService eventService = new(NullLogger<EventService>.Instance);
+		EventService eventService = new();
 		using DatabaseViewModel viewModel = new(eventService, _databaseServiceMock.Object, _logoServiceMock.Object, new ApplicationSettings());
 
 		eventService.Publish(new CatalogSyncProgressEvent(CatalogKind.Channel, 12, 3, 1, 4, 8));

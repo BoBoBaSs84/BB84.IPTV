@@ -3,6 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
 using BB84.IPTV.M3U.Editor.Application.Enumerators;
@@ -13,7 +14,6 @@ using BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 
 using Moq;
 
@@ -62,7 +62,7 @@ public sealed class MainViewModelTests
 	[TestMethod]
 	public void TheStatusBarShouldFollowBothStatusEvents()
 	{
-		EventService eventService = new(NullLogger<EventService>.Instance);
+		EventService eventService = new();
 		MainViewModel viewModel = CreateMainViewModel(eventService);
 
 		// A status without auto clear stays, so a long running operation can keep it.
@@ -76,7 +76,7 @@ public sealed class MainViewModelTests
 	[TestMethod]
 	public void TheProgressBarShouldFollowTheProgressEvent()
 	{
-		EventService eventService = new(NullLogger<EventService>.Instance);
+		EventService eventService = new();
 		MainViewModel viewModel = CreateMainViewModel(eventService);
 
 		eventService.Publish(new ProgressChangedEvent(25));

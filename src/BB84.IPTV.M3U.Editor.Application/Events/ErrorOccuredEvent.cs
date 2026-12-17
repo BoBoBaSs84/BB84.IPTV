@@ -3,7 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Events.Base;
+using BB84.Eventing;
 
 namespace BB84.IPTV.M3U.Editor.Application.Events;
 
@@ -12,7 +12,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Events;
 /// </summary>
 /// <param name="message">The error message of the event.</param>
 /// <param name="exception">The exception associated with the error event, if any.</param>
-public sealed class ErrorOccuredEvent(string message, Exception? exception = null) : EventBase
+public sealed class ErrorOccuredEvent(string message, Exception? exception = null) : Event
 {
 	/// <summary>
 	/// Gets the error message of the event.

@@ -3,7 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Events.Base;
+using BB84.Eventing;
 using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.Events;
@@ -13,7 +13,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Events;
 /// </summary>
 /// <param name="value">The value of progress completed.</param>
 [GenerateToString]
-public sealed partial class ProgressChangedEvent(int value) : EventBase
+public sealed partial class ProgressChangedEvent(int value) : Event
 {
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ProgressChangedEvent"/> class.

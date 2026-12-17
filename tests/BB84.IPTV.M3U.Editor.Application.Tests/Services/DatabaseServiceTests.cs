@@ -5,6 +5,7 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
 
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Providers;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;

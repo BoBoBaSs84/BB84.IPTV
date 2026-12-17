@@ -3,7 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Events.Base;
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Domain.Enumerators;
 using BB84.SourceGenerators.Attributes;
 
@@ -19,7 +19,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Events;
 /// <param name="completedTasks">The number of lists that are done.</param>
 /// <param name="totalTasks">The total number of lists.</param>
 [GenerateToString]
-public sealed partial class CatalogSyncProgressEvent(CatalogKind kind, int added, int updated, int removed, int completedTasks, int totalTasks) : EventBase
+public sealed partial class CatalogSyncProgressEvent(CatalogKind kind, int added, int updated, int removed, int completedTasks, int totalTasks) : Event
 {
 	/// <summary>
 	/// Gets the list of the catalog that was synchronized.

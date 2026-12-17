@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Svg.Skia;
 
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Events;
 
@@ -45,6 +46,8 @@ public sealed class LogoImageService : IDisposable
 	private readonly LinkedList<string> _usage = new();
 	private readonly Dictionary<string, CacheEntry> _imagesByPath = new(StringComparer.OrdinalIgnoreCase);
 
+	private IDisposable? _logoCacheChangedSubscription;
+
 	// The images of the run before the last refresh. A view that was not redrawn since still shows
 	// them, so they are released one refresh later instead of while they are on the screen.
 	private List<IImage?> _retiredImages = [];
@@ -65,7 +68,7 @@ public sealed class LogoImageService : IDisposable
 		_eventService = eventService;
 		_providerService = providerService;
 
-		_eventService.Subscribe<LogoCacheChangedEvent>(OnLogoCacheChanged);
+		_logoCacheChangedSubscription = _eventService.Subscribe<LogoCacheChangedEvent>(OnLogoCacheChanged);
 	}
 
 	/// <summary>
@@ -106,7 +109,8 @@ public sealed class LogoImageService : IDisposable
 	/// </summary>
 	public void Dispose()
 	{
-		_eventService.Unsubscribe<LogoCacheChangedEvent>(OnLogoCacheChanged);
+		_logoCacheChangedSubscription?.Dispose();
+		_logoCacheChangedSubscription = null;
 
 		lock (_lock)
 		{

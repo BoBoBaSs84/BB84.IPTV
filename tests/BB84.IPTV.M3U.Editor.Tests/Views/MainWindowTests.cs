@@ -6,6 +6,7 @@
 using Avalonia.Controls;
 using Avalonia.VisualTree;
 
+using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
 using BB84.IPTV.M3U.Editor.Application.ViewModels;
