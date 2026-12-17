@@ -1,4 +1,4 @@
-// Copyright: 2026 Robert Peter Meyer
+﻿// Copyright: 2026 Robert Peter Meyer
 // License: MIT
 //
 // This source code is licensed under the MIT license found in the
@@ -14,24 +14,32 @@ namespace BB84.IPTV.M3U.Editor.Application.Settings;
 /// Represents the settings of the logo cache, which say how an export writes the <c>tvg-logo</c>
 /// of an entry whose logo is cached.
 /// </summary>
-public sealed class LogoSettings : SettingsBase
+[GenerateNotifications(fields: false)]
+public sealed partial class LogoSettings : SettingsBase
 {
-	private bool _useLocalPathsOnExport = true;
-	private LogoPathStyle _exportPathStyle = LogoPathStyle.Absolute;
 	private int _maxParallelDownloads = 4;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="LogoSettings"/> class with the default values.
+	/// </summary>
+	public LogoSettings()
+	{
+		UseLocalPathsOnExport = true;
+		ExportPathStyle = LogoPathStyle.Absolute;
+	}
 
 	/// <summary>
 	/// Gets or sets a value indicating whether an export writes the cached file instead of the URL
 	/// the logo was downloaded from.
 	/// </summary>
 	[GenerateIniFileValue]
-	public bool UseLocalPathsOnExport { get => _useLocalPathsOnExport; set => SetProperty(ref _useLocalPathsOnExport, value); }
+	public partial bool UseLocalPathsOnExport { get; set; }
 
 	/// <summary>
 	/// Gets or sets how the path of a cached logo is written on export.
 	/// </summary>
 	[GenerateIniFileValue]
-	public LogoPathStyle ExportPathStyle { get => _exportPathStyle; set => SetProperty(ref _exportPathStyle, value); }
+	public partial LogoPathStyle ExportPathStyle { get; set; }
 
 	/// <summary>
 	/// Gets or sets how many logos are downloaded at once, kept between one and
@@ -41,6 +49,15 @@ public sealed class LogoSettings : SettingsBase
 	public int MaxParallelDownloads
 	{
 		get => _maxParallelDownloads;
-		set => SetProperty(ref _maxParallelDownloads, Math.Clamp(value, 1, LogoCacheRequest.MaxParallelLimit));
+		set
+		{
+			int clamped = Math.Clamp(value, 1, LogoCacheRequest.MaxParallelLimit);
+			if (_maxParallelDownloads == clamped)
+				return;
+
+			RaisePropertyChanging(nameof(MaxParallelDownloads));
+			_maxParallelDownloads = clamped;
+			RaisePropertyChanged(nameof(MaxParallelDownloads));
+		}
 	}
 }

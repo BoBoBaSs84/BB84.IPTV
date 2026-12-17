@@ -1,4 +1,4 @@
-// Copyright: 2026 Robert Peter Meyer
+﻿// Copyright: 2026 Robert Peter Meyer
 // License: MIT
 //
 // This source code is licensed under the MIT license found in the
@@ -18,16 +18,15 @@ using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 using BB84.IPTV.M3U.Editor.Domain.Models;
-using BB84.Notifications.Attributes;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents the playlist screen: the list of stored playlists and the editor of the open one.
 /// </summary>
-public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
+[GenerateNotifications(fields: false, partialMethods: true)]
+public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 {
 	/// <summary>
 	/// The file type filter for M3U playlists.
@@ -44,18 +43,6 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 	private readonly INotificationService _notificationService;
 	private readonly INavigationService _navigationService;
 	private readonly IEventService _eventService;
-	private PlaylistItemViewModel? _currentPlaylist;
-	private int _pageNumber = 1;
-	private int _totalPages;
-	private int _totalCount;
-	private AsyncActionCommand? _previousPageCommand;
-	private AsyncActionCommand? _nextPageCommand;
-	private AsyncActionCommand? _newCommand;
-	private AsyncActionCommand? _deleteCommand;
-	private AsyncActionCommand? _importCommand;
-	private AsyncActionCommand? _exportCommand;
-	private AsyncActionCommand? _saveCommand;
-	private AsyncActionCommand? _mergeCommand;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PlaylistsViewModel"/> class.
@@ -74,6 +61,7 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 		_navigationService = navigationService;
 		_eventService = eventService;
 		Editor = editor;
+		_pageNumber = 1;
 
 		// The commands depend on the editor state, the UI only re-queries them when told so.
 		Editor.PropertyChanged += (s, e) => RaiseCommandStatesChanged();
@@ -92,44 +80,24 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Gets the playlist that is open in the editor, <see langword="null"/> if none is open.
 	/// </summary>
-	public PlaylistItemViewModel? CurrentPlaylist
-	{
-		get => _currentPlaylist;
-		private set
-		{
-			if (SetProperty(ref _currentPlaylist, value))
-				RaiseCommandStatesChanged();
-		}
-	}
+	public partial PlaylistItemViewModel? CurrentPlaylist { get; private set; }
 
 	/// <summary>
 	/// Gets the number of the page that is shown, the first page is page one.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage), nameof(HasMultiplePages))]
-	public int PageNumber
-	{
-		get => _pageNumber;
-		private set => SetProperty(ref _pageNumber, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage), nameof(HasMultiplePages))]
+	public partial int PageNumber { get; private set; }
 
 	/// <summary>
 	/// Gets the number of pages the stored playlists fill.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage), nameof(HasMultiplePages))]
-	public int TotalPages
-	{
-		get => _totalPages;
-		private set => SetProperty(ref _totalPages, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage), nameof(HasMultiplePages))]
+	public partial int TotalPages { get; private set; }
 
 	/// <summary>
 	/// Gets the number of stored playlists, not only the ones on the page.
 	/// </summary>
-	public int TotalCount
-	{
-		get => _totalCount;
-		private set => SetProperty(ref _totalCount, value);
-	}
+	public partial int TotalCount { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a page before the shown one exists.
@@ -154,54 +122,6 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 	/// </summary>
 	public string PageStatus
 		=> Resources.PageStatus.FormatMessage(PageNumber, TotalPages);
-
-	/// <summary>
-	/// Gets the command that shows the page before the shown one.
-	/// </summary>
-	public IAsyncActionCommand PreviousPageCommand
-		=> _previousPageCommand ??= new AsyncActionCommand(() => LoadPageAsync(PageNumber - 1), () => HasPreviousPage && !Editor.IsBusy, OnError);
-
-	/// <summary>
-	/// Gets the command that shows the page after the shown one.
-	/// </summary>
-	public IAsyncActionCommand NextPageCommand
-		=> _nextPageCommand ??= new AsyncActionCommand(() => LoadPageAsync(PageNumber + 1), () => HasNextPage && !Editor.IsBusy, OnError);
-
-	/// <summary>
-	/// Gets the command that creates and opens a new, empty playlist.
-	/// </summary>
-	public IAsyncActionCommand NewCommand
-		=> _newCommand ??= new AsyncActionCommand(NewAsync, () => !Editor.IsBusy, OnError);
-
-	/// <summary>
-	/// Gets the command that deletes the open playlist after a confirmation.
-	/// </summary>
-	public IAsyncActionCommand DeleteCommand
-		=> _deleteCommand ??= new AsyncActionCommand(DeleteAsync, HasOpenPlaylist, OnError);
-
-	/// <summary>
-	/// Gets the command that imports an M3U file as a new playlist and opens it.
-	/// </summary>
-	public IAsyncActionCommand ImportCommand
-		=> _importCommand ??= new AsyncActionCommand(ImportAsync, () => !Editor.IsBusy, OnError);
-
-	/// <summary>
-	/// Gets the command that saves pending changes and exports the open playlist to an M3U file.
-	/// </summary>
-	public IAsyncActionCommand ExportCommand
-		=> _exportCommand ??= new AsyncActionCommand(ExportAsync, HasOpenPlaylist, OnError);
-
-	/// <summary>
-	/// Gets the command that saves the open playlist.
-	/// </summary>
-	public IAsyncActionCommand SaveCommand
-		=> _saveCommand ??= new AsyncActionCommand(async () => await SaveAsync().ConfigureAwait(true), () => Editor.CanSave, OnError);
-
-	/// <summary>
-	/// Gets the command that appends the entries of an M3U file to the open playlist.
-	/// </summary>
-	public IAsyncActionCommand MergeCommand
-		=> _mergeCommand ??= new AsyncActionCommand(MergeAsync, HasOpenPlaylist, OnError);
 
 	/// <summary>
 	/// Loads the list of stored playlists, the open playlist stays open.
@@ -279,6 +199,7 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(IsEditorIdle), ExceptionHandler = nameof(OnError))]
 	private async Task NewAsync()
 	{
 		_navigationService.NavigateTo<PlaylistsViewModel>();
@@ -299,6 +220,7 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 		await OpenCoreAsync(item).ConfigureAwait(true);
 	}
 
+	[ActionCommand(CanExecute = nameof(HasOpenPlaylist), ExceptionHandler = nameof(OnError))]
 	private async Task DeleteAsync()
 	{
 		if (CurrentPlaylist is not { } item)
@@ -322,6 +244,7 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 		await LoadPlaylistsAsync().ConfigureAwait(true);
 	}
 
+	[ActionCommand(CanExecute = nameof(IsEditorIdle), ExceptionHandler = nameof(OnError))]
 	private async Task ImportAsync()
 	{
 		string? filePath = await _fileDialogService
@@ -349,6 +272,7 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(HasOpenPlaylist), ExceptionHandler = nameof(OnError))]
 	private async Task ExportAsync()
 	{
 		if (CurrentPlaylist is not { } item || !await SaveAsync().ConfigureAwait(true))
@@ -365,6 +289,7 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 			PublishStatus(Resources.PlaylistExported.FormatMessage(item.Name, filePath));
 	}
 
+	[ActionCommand(CanExecute = nameof(HasOpenPlaylist), ExceptionHandler = nameof(OnError))]
 	private async Task MergeAsync()
 	{
 		string? filePath = await _fileDialogService
@@ -411,6 +336,33 @@ public sealed class PlaylistsViewModel : ViewModelBase, INavigateable
 		Playlists.Remove(item);
 		CurrentPlaylist = null;
 	}
+
+	[ActionCommand(CanExecute = nameof(CanPreviousPage), ExceptionHandler = nameof(OnError))]
+	private Task PreviousPageAsync()
+		=> LoadPageAsync(PageNumber - 1);
+
+	[ActionCommand(CanExecute = nameof(CanNextPage), ExceptionHandler = nameof(OnError))]
+	private Task NextPageAsync()
+		=> LoadPageAsync(PageNumber + 1);
+
+	[ActionCommand(Name = nameof(SaveCommand), CanExecute = nameof(CanSave), ExceptionHandler = nameof(OnError))]
+	private async Task RunSaveAsync()
+		=> await SaveAsync().ConfigureAwait(true);
+
+	private bool CanPreviousPage
+		=> HasPreviousPage && !Editor.IsBusy;
+
+	private bool CanNextPage
+		=> HasNextPage && !Editor.IsBusy;
+
+	private bool CanSave
+		=> Editor.CanSave;
+
+	private bool IsEditorIdle
+		=> !Editor.IsBusy;
+
+	partial void OnCurrentPlaylistChanged(PlaylistItemViewModel? value)
+		=> RaiseCommandStatesChanged();
 
 	private string CreateUniqueName(string baseName)
 	{

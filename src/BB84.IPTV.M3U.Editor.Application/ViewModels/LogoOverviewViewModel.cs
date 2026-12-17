@@ -18,9 +18,7 @@ using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
-using BB84.Notifications.Attributes;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
@@ -34,7 +32,8 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 /// writes the URL or the cached file into the <c>tvg-logo</c> of the entry; the playlist is written
 /// to the database when it is saved.
 /// </remarks>
-public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDisposable
+[GenerateNotifications(fields: false, partialMethods: true)]
+public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable, IDisposable
 {
 	/// <summary>
 	/// The file type filter of a logo that is picked from disk.
@@ -55,32 +54,6 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 	private CancellationTokenSource? _loadTokenSource;
 	private IPlaylist? _playlist;
 	private bool _loading;
-	private PlaylistItemViewModel? _selectedPlaylist;
-	private LogoAssignmentViewModel? _selectedEntry;
-	private LogoOptionResponse? _selectedLogo;
-	private string _searchText = string.Empty;
-	private LogoCacheFilter _cacheState;
-	private bool _onlySelectedChannel = true;
-	private bool _applyToWholeChannel;
-	private int _pageNumber = 1;
-	private int _totalPages;
-	private int _totalCount;
-	private bool _isBusy;
-	private bool _isDirty;
-	private string _statusMessage = string.Empty;
-	private string _entriesStatusMessage = string.Empty;
-	private AsyncActionCommand? _searchCommand;
-	private AsyncActionCommand? _previousPageCommand;
-	private AsyncActionCommand? _nextPageCommand;
-	private AsyncActionCommand? _reloadPlaylistsCommand;
-	private AsyncActionCommand? _downloadLogoCommand;
-	private AsyncActionCommand? _browseFileCommand;
-	private AsyncActionCommand? _copyUrlCommand;
-	private AsyncActionCommand? _copyLocalPathCommand;
-	private AsyncActionCommand? _saveCommand;
-	private ActionCommand? _assignUrlCommand;
-	private ActionCommand? _assignLocalPathCommand;
-	private ActionCommand? _clearLogoCommand;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LogoOverviewViewModel"/> class.
@@ -102,6 +75,11 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 		_fileDialogService = fileDialogService;
 		_clipboardService = clipboardService;
 		_eventService = eventService;
+		_searchText = string.Empty;
+		_pageNumber = 1;
+		_statusMessage = string.Empty;
+		_entriesStatusMessage = string.Empty;
+		_onlySelectedChannel = true;
 
 		// The commands depend on the selection and the rows, the UI only re-queries them when told so.
 		PropertyChanged += (s, e) => RaiseCommandStatesChanged();
@@ -127,80 +105,55 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 	/// <summary>
 	/// Gets or sets the playlist whose entries the logos are assigned to.
 	/// </summary>
-	public PlaylistItemViewModel? SelectedPlaylist
+	public partial PlaylistItemViewModel? SelectedPlaylist { get; set; }
+
+	partial void OnSelectedPlaylistChanged(PlaylistItemViewModel? value)
 	{
-		get => _selectedPlaylist;
-		set
-		{
-			// A load of its own picks the playlist up, so it is not read twice.
-			if (SetProperty(ref _selectedPlaylist, value) && !_loading)
-				_ = LoadEntriesAndReportAsync();
-		}
+		// A load of its own picks the playlist up, so it is not read twice.
+		if (!_loading)
+			_ = LoadEntriesAndReportAsync();
 	}
 
 	/// <summary>
 	/// Gets or sets the entry a logo is assigned to.
 	/// </summary>
-	[NotifyChanged(nameof(CanAssign), nameof(CanAssignLocalPath))]
-	public LogoAssignmentViewModel? SelectedEntry
-	{
-		get => _selectedEntry;
-		set
-		{
-			if (!SetProperty(ref _selectedEntry, value))
-				return;
+	[AlsoNotify(nameof(CanAssign), nameof(CanAssignLocalPath))]
+	public partial LogoAssignmentViewModel? SelectedEntry { get; set; }
 
-			// The logos of the channel of the entry are the ones that are looked for next.
-			if (OnlySelectedChannel && !_loading)
-				_ = LoadLogosAndReportAsync(1);
-		}
+	partial void OnSelectedEntryChanged(LogoAssignmentViewModel? value)
+	{
+		// The logos of the channel of the entry are the ones that are looked for next.
+		if (OnlySelectedChannel && !_loading)
+			_ = LoadLogosAndReportAsync(1);
 	}
 
 	/// <summary>
 	/// Gets or sets the logo that is assigned, downloaded or copied.
 	/// </summary>
-	[NotifyChanged(nameof(CanAssign), nameof(CanAssignLocalPath))]
-	public LogoOptionResponse? SelectedLogo
-	{
-		get => _selectedLogo;
-		set => SetProperty(ref _selectedLogo, value);
-	}
+	[AlsoNotify(nameof(CanAssign), nameof(CanAssignLocalPath))]
+	public partial LogoOptionResponse? SelectedLogo { get; set; }
 
 	/// <summary>
 	/// Gets or sets the text a logo must hold, in its channel, name, feed, format, URL or path.
 	/// </summary>
-	public string SearchText
-	{
-		get => _searchText;
-		set => SetProperty(ref _searchText, value);
-	}
+	public partial string SearchText { get; set; }
 
 	/// <summary>
 	/// Gets or sets which logos the search covers, by what the cache holds for them.
 	/// </summary>
-	public LogoCacheFilter CacheState
-	{
-		get => _cacheState;
-		set
-		{
-			if (SetProperty(ref _cacheState, value))
-				_ = LoadLogosAndReportAsync(1);
-		}
-	}
+	public partial LogoCacheFilter CacheState { get; set; }
+
+	partial void OnCacheStateChanged(LogoCacheFilter value)
+		=> _ = LoadLogosAndReportAsync(1);
 
 	/// <summary>
 	/// Gets or sets a value indicating whether the search is limited to the channel of the selected
 	/// entry.
 	/// </summary>
-	public bool OnlySelectedChannel
-	{
-		get => _onlySelectedChannel;
-		set
-		{
-			if (SetProperty(ref _onlySelectedChannel, value))
-				_ = LoadLogosAndReportAsync(1);
-		}
-	}
+	public partial bool OnlySelectedChannel { get; set; }
+
+	partial void OnOnlySelectedChannelChanged(bool value)
+		=> _ = LoadLogosAndReportAsync(1);
 
 	/// <summary>
 	/// Gets or sets a value indicating whether an assignment covers every entry that carries the
@@ -210,40 +163,24 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 	/// A playlist often holds the same channel more than once, e.g. in several groups, and those
 	/// entries are meant to show the same logo.
 	/// </remarks>
-	public bool ApplyToWholeChannel
-	{
-		get => _applyToWholeChannel;
-		set => SetProperty(ref _applyToWholeChannel, value);
-	}
+	public partial bool ApplyToWholeChannel { get; set; }
 
 	/// <summary>
 	/// Gets the number of the page that is shown, the first page is page one.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage))]
-	public int PageNumber
-	{
-		get => _pageNumber;
-		private set => SetProperty(ref _pageNumber, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage))]
+	public partial int PageNumber { get; private set; }
 
 	/// <summary>
 	/// Gets the number of pages the logos of the search have.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreviousPage), nameof(HasNextPage))]
-	public int TotalPages
-	{
-		get => _totalPages;
-		private set => SetProperty(ref _totalPages, value);
-	}
+	[AlsoNotify(nameof(HasPreviousPage), nameof(HasNextPage))]
+	public partial int TotalPages { get; private set; }
 
 	/// <summary>
 	/// Gets the number of logos the search found.
 	/// </summary>
-	public int TotalCount
-	{
-		get => _totalCount;
-		private set => SetProperty(ref _totalCount, value);
-	}
+	public partial int TotalCount { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a page of logos comes before the one that is shown.
@@ -260,21 +197,13 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 	/// <summary>
 	/// Indicates whether the view model is busy performing a long-running operation.
 	/// </summary>
-	public bool IsBusy
-	{
-		get => _isBusy;
-		private set => SetProperty(ref _isBusy, value);
-	}
+	public partial bool IsBusy { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a logo was assigned that is not saved yet.
 	/// </summary>
-	[NotifyChanged(nameof(CanSave))]
-	public bool IsDirty
-	{
-		get => _isDirty;
-		private set => SetProperty(ref _isDirty, value);
-	}
+	[AlsoNotify(nameof(CanSave))]
+	public partial bool IsDirty { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a logo can be assigned to the selected entry.
@@ -298,93 +227,88 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 	/// <summary>
 	/// Gets what the result shows, e.g. which page of how many logos.
 	/// </summary>
-	public string StatusMessage
-	{
-		get => _statusMessage;
-		private set => SetProperty(ref _statusMessage, value);
-	}
+	public partial string StatusMessage { get; private set; }
 
 	/// <summary>
 	/// Gets what the entries of the playlist show, e.g. how many of them carry a logo.
 	/// </summary>
-	public string EntriesStatusMessage
-	{
-		get => _entriesStatusMessage;
-		private set => SetProperty(ref _entriesStatusMessage, value);
-	}
+	public partial string EntriesStatusMessage { get; private set; }
 
-	/// <summary>
-	/// Gets the command that searches the logos, from the first page.
-	/// </summary>
-	public IAsyncActionCommand SearchCommand
-		=> _searchCommand ??= new AsyncActionCommand(() => LoadLogosAsync(1), () => !IsBusy, OnError);
+	[ActionCommand(CanExecute = nameof(CanSearch), ExceptionHandler = nameof(OnError))]
+	private Task SearchAsync()
+		=> LoadLogosAsync(1);
 
-	/// <summary>
-	/// Gets the command that shows the page of logos before the one that is shown.
-	/// </summary>
-	public IAsyncActionCommand PreviousPageCommand
-		=> _previousPageCommand ??= new AsyncActionCommand(() => LoadLogosAsync(PageNumber - 1), () => !IsBusy && HasPreviousPage, OnError);
+	private bool CanSearch
+		=> !IsBusy;
 
-	/// <summary>
-	/// Gets the command that shows the page of logos after the one that is shown.
-	/// </summary>
-	public IAsyncActionCommand NextPageCommand
-		=> _nextPageCommand ??= new AsyncActionCommand(() => LoadLogosAsync(PageNumber + 1), () => !IsBusy && HasNextPage, OnError);
+	[ActionCommand(CanExecute = nameof(CanPreviousPage), ExceptionHandler = nameof(OnError))]
+	private Task PreviousPageAsync()
+		=> LoadLogosAsync(PageNumber - 1);
 
-	/// <summary>
-	/// Gets the command that reads the stored playlists again.
-	/// </summary>
-	public IAsyncActionCommand ReloadPlaylistsCommand
-		=> _reloadPlaylistsCommand ??= new AsyncActionCommand(() => LoadPlaylistsAsync(), () => !IsBusy, OnError);
+	private bool CanPreviousPage
+		=> !IsBusy && HasPreviousPage;
 
-	/// <summary>
-	/// Gets the command that downloads the selected logo, whether or not it is the one that is
-	/// picked for its channel.
-	/// </summary>
-	public IAsyncActionCommand DownloadLogoCommand
-		=> _downloadLogoCommand ??= new AsyncActionCommand(DownloadLogoAsync, () => !IsBusy && SelectedLogo is not null, OnError);
+	[ActionCommand(CanExecute = nameof(CanNextPage), ExceptionHandler = nameof(OnError))]
+	private Task NextPageAsync()
+		=> LoadLogosAsync(PageNumber + 1);
 
-	/// <summary>
-	/// Gets the command that assigns a logo file from disk, one that is not from the catalog.
-	/// </summary>
-	public IAsyncActionCommand BrowseFileCommand
-		=> _browseFileCommand ??= new AsyncActionCommand(BrowseFileAsync, () => !IsBusy && SelectedEntry is not null, OnError);
+	private bool CanNextPage
+		=> !IsBusy && HasNextPage;
 
-	/// <summary>
-	/// Gets the command that copies the URL of the selected logo.
-	/// </summary>
-	public IAsyncActionCommand CopyUrlCommand
-		=> _copyUrlCommand ??= new AsyncActionCommand(() => CopyAsync(SelectedLogo?.Url), () => SelectedLogo is not null, OnError);
+	[ActionCommand(CanExecute = nameof(CanReloadPlaylists), ExceptionHandler = nameof(OnError))]
+	private Task ReloadPlaylistsAsync()
+		=> LoadPlaylistsAsync();
 
-	/// <summary>
-	/// Gets the command that copies the path of the cached file of the selected logo.
-	/// </summary>
-	public IAsyncActionCommand CopyLocalPathCommand
-		=> _copyLocalPathCommand ??= new AsyncActionCommand(() => CopyAsync(SelectedLogo?.LocalPath), () => SelectedLogo?.LocalPath is not null, OnError);
+	private bool CanReloadPlaylists
+		=> !IsBusy;
 
-	/// <summary>
-	/// Gets the command that saves the assignments to the stored playlist.
-	/// </summary>
-	public IAsyncActionCommand SaveCommand
-		=> _saveCommand ??= new AsyncActionCommand(() => SaveAsync(), () => !IsBusy && CanSave, OnError);
+	private bool CanDownloadLogo
+		=> !IsBusy && SelectedLogo is not null;
 
-	/// <summary>
-	/// Gets the command that assigns the URL of the selected logo.
-	/// </summary>
-	public IActionCommand AssignUrlCommand
-		=> _assignUrlCommand ??= new ActionCommand(() => Assign(SelectedLogo?.Url), () => !IsBusy && CanAssign);
+	private bool CanBrowseFile
+		=> !IsBusy && SelectedEntry is not null;
 
-	/// <summary>
-	/// Gets the command that assigns the cached file of the selected logo.
-	/// </summary>
-	public IActionCommand AssignLocalPathCommand
-		=> _assignLocalPathCommand ??= new ActionCommand(() => Assign(SelectedLogo?.LocalPath), () => !IsBusy && CanAssignLocalPath);
+	[ActionCommand(CanExecute = nameof(CanCopyUrl), ExceptionHandler = nameof(OnError))]
+	private Task CopyUrlAsync()
+		=> CopyAsync(SelectedLogo?.Url);
 
-	/// <summary>
-	/// Gets the command that takes the logo off the selected entry.
-	/// </summary>
-	public IActionCommand ClearLogoCommand
-		=> _clearLogoCommand ??= new ActionCommand(() => Assign(null), () => !IsBusy && SelectedEntry is not null);
+	private bool CanCopyUrl
+		=> SelectedLogo is not null;
+
+	[ActionCommand(CanExecute = nameof(CanCopyLocalPath), ExceptionHandler = nameof(OnError))]
+	private Task CopyLocalPathAsync()
+		=> CopyAsync(SelectedLogo?.LocalPath);
+
+	private bool CanCopyLocalPath
+		=> SelectedLogo?.LocalPath is not null;
+
+	[ActionCommand(Name = "SaveCommand", CanExecute = nameof(CanSaveCommand), ExceptionHandler = nameof(OnError))]
+	private Task RunSaveAsync()
+		=> SaveAsync();
+
+	private bool CanSaveCommand
+		=> !IsBusy && CanSave;
+
+	[ActionCommand(CanExecute = nameof(CanAssignUrl))]
+	private void AssignUrl()
+		=> Assign(SelectedLogo?.Url);
+
+	private bool CanAssignUrl
+		=> !IsBusy && CanAssign;
+
+	[ActionCommand(CanExecute = nameof(CanAssignLocalPathCommand))]
+	private void AssignLocalPath()
+		=> Assign(SelectedLogo?.LocalPath);
+
+	private bool CanAssignLocalPathCommand
+		=> !IsBusy && CanAssignLocalPath;
+
+	[ActionCommand(CanExecute = nameof(CanClearLogo))]
+	private void ClearLogo()
+		=> Assign(null);
+
+	private bool CanClearLogo
+		=> !IsBusy && SelectedEntry is not null;
 
 	/// <summary>
 	/// Loads the playlists and the first page of logos, and reports a failure instead of throwing.
@@ -617,6 +541,7 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 	/// <summary>
 	/// Downloads the selected logo and shows the page again, so the row knows its file.
 	/// </summary>
+	[ActionCommand(CanExecute = nameof(CanDownloadLogo), ExceptionHandler = nameof(OnError))]
 	private async Task DownloadLogoAsync()
 	{
 		if (SelectedLogo is not { } logo)
@@ -645,6 +570,7 @@ public sealed class LogoOverviewViewModel : ViewModelBase, INavigateable, IDispo
 	/// <summary>
 	/// Assigns an image from disk, e.g. a logo of a channel the catalog does not know.
 	/// </summary>
+	[ActionCommand(CanExecute = nameof(CanBrowseFile), ExceptionHandler = nameof(OnError))]
 	private async Task BrowseFileAsync()
 	{
 		string? filePath = await _fileDialogService

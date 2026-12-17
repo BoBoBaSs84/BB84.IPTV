@@ -3,10 +3,11 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
+using System.ComponentModel;
+
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.ViewModels;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications;
 
 namespace BB84.IPTV.M3U.Editor.Tests.Infrastructure;
 
@@ -18,15 +19,23 @@ namespace BB84.IPTV.M3U.Editor.Tests.Infrastructure;
 /// the same, which is all the data templates of <c>App.axaml</c> need.
 /// </remarks>
 /// <param name="viewModels">The view models to navigate to, by their type.</param>
-internal sealed class TestNavigationService(IReadOnlyDictionary<Type, ViewModelBase> viewModels) : NotifiableObject, INavigationService
+internal sealed class TestNavigationService(IReadOnlyDictionary<Type, ViewModelBase> viewModels) : INavigationService
 {
+
 	private ViewModelBase _currentView = default!;
+
+	/// <inheritdoc/>
+	public event PropertyChangedEventHandler? PropertyChanged;
 
 	/// <inheritdoc/>
 	public ViewModelBase CurrentView
 	{
 		get => _currentView;
-		private set => SetProperty(ref _currentView, value);
+		private set
+		{
+			_currentView = value;
+			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CurrentView)));
+		}
 	}
 
 	/// <inheritdoc/>

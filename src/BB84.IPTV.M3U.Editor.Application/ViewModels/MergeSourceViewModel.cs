@@ -5,15 +5,16 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents a stored playlist that can take part in a merge.
 /// </summary>
-public sealed class MergeSourceViewModel : ViewModelBase
+[GenerateNotifications(fields: false)]
+public sealed partial class MergeSourceViewModel : ViewModelBase
 {
-	private bool _isSelected;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MergeSourceViewModel"/> class.
@@ -46,9 +47,5 @@ public sealed class MergeSourceViewModel : ViewModelBase
 	/// <summary>
 	/// Gets or sets a value indicating whether the playlist takes part in the merge.
 	/// </summary>
-	public bool IsSelected
-	{
-		get => _isSelected;
-		set => SetProperty(ref _isSelected, value);
-	}
+	public partial bool IsSelected { get; set; }
 }

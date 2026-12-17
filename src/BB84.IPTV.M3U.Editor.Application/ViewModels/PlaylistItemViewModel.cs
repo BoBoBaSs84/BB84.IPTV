@@ -5,16 +5,16 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents a stored playlist in the list of playlists.
 /// </summary>
-public sealed class PlaylistItemViewModel : ViewModelBase
+[GenerateNotifications(fields: false)]
+public sealed partial class PlaylistItemViewModel : ViewModelBase
 {
-	private string _name;
-	private int _entryCount;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PlaylistItemViewModel"/> class.
@@ -45,20 +45,12 @@ public sealed class PlaylistItemViewModel : ViewModelBase
 	/// <summary>
 	/// Gets the name of the playlist.
 	/// </summary>
-	public string Name
-	{
-		get => _name;
-		private set => SetProperty(ref _name, value);
-	}
+	public partial string Name { get; private set; }
 
 	/// <summary>
 	/// Gets the number of entries in the playlist.
 	/// </summary>
-	public int EntryCount
-	{
-		get => _entryCount;
-		private set => SetProperty(ref _entryCount, value);
-	}
+	public partial int EntryCount { get; private set; }
 
 	/// <summary>
 	/// Updates the item after the playlist has been saved.

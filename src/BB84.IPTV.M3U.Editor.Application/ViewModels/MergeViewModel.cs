@@ -1,4 +1,4 @@
-// Copyright: 2026 Robert Peter Meyer
+﻿// Copyright: 2026 Robert Peter Meyer
 // License: MIT
 //
 // This source code is licensed under the MIT license found in the
@@ -19,9 +19,7 @@ using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
 using BB84.IPTV.M3U.Editor.Domain.Models;
-using BB84.Notifications.Attributes;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
@@ -32,22 +30,12 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 /// The merge writes a new playlist and leaves the sources as they are, so the preview can be
 /// recreated as often as needed.
 /// </remarks>
-public sealed class MergeViewModel : ViewModelBase, INavigateable
+[GenerateNotifications(fields: false)]
+public sealed partial class MergeViewModel : ViewModelBase, INavigateable
 {
 	private readonly IMergeService _mergeService;
 	private readonly IPlaylistService _playlistService;
 	private readonly IEventService _eventService;
-	private string _name = string.Empty;
-	private MergeDuplicateMode _duplicateMode;
-	private MergeDuplicateResolution _duplicateResolution;
-	private bool _isBusy;
-	private string _previewMessage = string.Empty;
-	private MergePreviewResponse? _preview;
-	private ActionCommand? _moveUpCommand;
-	private ActionCommand? _moveDownCommand;
-	private AsyncActionCommand? _previewCommand;
-	private AsyncActionCommand? _mergeCommand;
-	private MergeSourceViewModel? _selectedSource;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MergeViewModel"/> class.
@@ -60,6 +48,8 @@ public sealed class MergeViewModel : ViewModelBase, INavigateable
 		_mergeService = mergeService;
 		_playlistService = playlistService;
 		_eventService = eventService;
+		_name = string.Empty;
+		_previewMessage = string.Empty;
 		_name = Resources.MergedPlaylistName;
 
 		// The commands depend on the selection and the preview, the UI only re-queries them when told so.
@@ -85,67 +75,39 @@ public sealed class MergeViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Gets or sets the name of the playlist the merge creates.
 	/// </summary>
-	[NotifyChanged(nameof(ValidationMessage), nameof(IsValid))]
-	public string Name
-	{
-		get => _name;
-		set => SetProperty(ref _name, value);
-	}
+	[AlsoNotify(nameof(ValidationMessage), nameof(IsValid))]
+	public partial string Name { get; set; }
 
 	/// <summary>
 	/// Gets or sets what makes two entries the same entry.
 	/// </summary>
-	public MergeDuplicateMode DuplicateMode
-	{
-		get => _duplicateMode;
-		set => SetProperty(ref _duplicateMode, value);
-	}
+	public partial MergeDuplicateMode DuplicateMode { get; set; }
 
 	/// <summary>
 	/// Gets or sets which of two duplicate entries survives.
 	/// </summary>
-	public MergeDuplicateResolution DuplicateResolution
-	{
-		get => _duplicateResolution;
-		set => SetProperty(ref _duplicateResolution, value);
-	}
+	public partial MergeDuplicateResolution DuplicateResolution { get; set; }
 
 	/// <summary>
 	/// Gets or sets the selected playlist, the one the order commands move.
 	/// </summary>
-	public MergeSourceViewModel? SelectedSource
-	{
-		get => _selectedSource;
-		set => SetProperty(ref _selectedSource, value);
-	}
+	public partial MergeSourceViewModel? SelectedSource { get; set; }
 
 	/// <summary>
 	/// Indicates whether the view model is busy performing a long-running operation.
 	/// </summary>
-	public bool IsBusy
-	{
-		get => _isBusy;
-		private set => SetProperty(ref _isBusy, value);
-	}
+	public partial bool IsBusy { get; private set; }
 
 	/// <summary>
 	/// Gets what the preview holds, e.g. the number of entries and dropped duplicates.
 	/// </summary>
-	public string PreviewMessage
-	{
-		get => _previewMessage;
-		private set => SetProperty(ref _previewMessage, value);
-	}
+	public partial string PreviewMessage { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a preview has been created.
 	/// </summary>
-	[NotifyChanged(nameof(HasPreview))]
-	public MergePreviewResponse? Preview
-	{
-		get => _preview;
-		private set => SetProperty(ref _preview, value);
-	}
+	[AlsoNotify(nameof(HasPreview))]
+	public partial MergePreviewResponse? Preview { get; private set; }
 
 	/// <summary>
 	/// Indicates whether a preview is shown.
@@ -180,30 +142,6 @@ public sealed class MergeViewModel : ViewModelBase, INavigateable
 	/// </summary>
 	public bool IsValid
 		=> ValidationMessage is null;
-
-	/// <summary>
-	/// Gets the command that moves the selected playlist up, so it is merged earlier.
-	/// </summary>
-	public IActionCommand MoveUpCommand
-		=> _moveUpCommand ??= new ActionCommand(() => MoveSelectedSource(-1), () => CanMoveSelectedSource(-1));
-
-	/// <summary>
-	/// Gets the command that moves the selected playlist down, so it is merged later.
-	/// </summary>
-	public IActionCommand MoveDownCommand
-		=> _moveDownCommand ??= new ActionCommand(() => MoveSelectedSource(1), () => CanMoveSelectedSource(1));
-
-	/// <summary>
-	/// Gets the command that merges the playlists without storing the result.
-	/// </summary>
-	public IAsyncActionCommand PreviewCommand
-		=> _previewCommand ??= new AsyncActionCommand(() => PreviewAsync(), () => !IsBusy && IsValid, OnError);
-
-	/// <summary>
-	/// Gets the command that stores the merged playlist.
-	/// </summary>
-	public IAsyncActionCommand MergeCommand
-		=> _mergeCommand ??= new AsyncActionCommand(MergeAsync, () => !IsBusy && IsValid, OnError);
 
 	/// <summary>
 	/// Loads like <see cref="LoadAsync"/> and reports a failure instead of throwing.
@@ -296,6 +234,7 @@ public sealed class MergeViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(CanExecute = nameof(CanRun), ExceptionHandler = nameof(OnError))]
 	private async Task MergeAsync()
 	{
 		if (!IsValid)
@@ -350,6 +289,27 @@ public sealed class MergeViewModel : ViewModelBase, INavigateable
 			GroupMappings.Add(mapping);
 		}
 	}
+
+	[ActionCommand(CanExecute = nameof(CanMoveUp))]
+	private void MoveUp()
+		=> MoveSelectedSource(-1);
+
+	private bool CanMoveUp()
+		=> CanMoveSelectedSource(-1);
+
+	[ActionCommand(CanExecute = nameof(CanMoveDown))]
+	private void MoveDown()
+		=> MoveSelectedSource(1);
+
+	private bool CanMoveDown()
+		=> CanMoveSelectedSource(1);
+
+	[ActionCommand(Name = "PreviewCommand", CanExecute = nameof(CanRun), ExceptionHandler = nameof(OnError))]
+	private async Task RunPreviewAsync()
+		=> await PreviewAsync().ConfigureAwait(true);
+
+	private bool CanRun
+		=> !IsBusy && IsValid;
 
 	private void MoveSelectedSource(int direction)
 	{

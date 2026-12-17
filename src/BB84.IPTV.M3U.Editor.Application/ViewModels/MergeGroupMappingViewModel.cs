@@ -4,15 +4,16 @@
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
 /// <summary>
 /// Represents one group title of a merge preview and the title it is renamed to.
 /// </summary>
-public sealed class MergeGroupMappingViewModel : ViewModelBase
+[GenerateNotifications(fields: false)]
+public sealed partial class MergeGroupMappingViewModel : ViewModelBase
 {
-	private string _targetGroup;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MergeGroupMappingViewModel"/> class.
@@ -32,11 +33,7 @@ public sealed class MergeGroupMappingViewModel : ViewModelBase
 	/// <summary>
 	/// Gets or sets the group title the entries get, an empty value clears the group title.
 	/// </summary>
-	public string TargetGroup
-	{
-		get => _targetGroup;
-		set => SetProperty(ref _targetGroup, value);
-	}
+	public partial string TargetGroup { get; set; }
 
 	/// <summary>
 	/// Indicates whether the group title is renamed.

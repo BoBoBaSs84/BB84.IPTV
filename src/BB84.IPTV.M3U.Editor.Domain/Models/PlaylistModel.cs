@@ -7,21 +7,16 @@ using System.ComponentModel.DataAnnotations;
 
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
 using BB84.IPTV.M3U.Editor.Domain.Enumerators;
-using BB84.Notifications;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Domain.Models;
 
 /// <summary>
 /// Represents an M3U playlist, which can contain multiple entries with associated metadata.
 /// </summary>
-public sealed class PlaylistModel : ValidatableObject, IPlaylist
+[GenerateNotifications]
+public sealed partial class PlaylistModel : IPlaylist
 {
-	private string? _urlTvg;
-	private int _cache;
-	private Deinterlace _deinterlace;
-	private int _refresh;
-	private string? _additionalAttributes;
-
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PlaylistModel"/> class.
 	/// </summary>
@@ -42,47 +37,27 @@ public sealed class PlaylistModel : ValidatableObject, IPlaylist
 	}
 
 	/// <inheritdoc/>
-	public string? UrlTvg
-	{
-		get => _urlTvg;
-		set => SetProperty(ref _urlTvg, value);
-	}
+	public partial string? UrlTvg { get; set; }
 
 	/// <inheritdoc/>
 	/// <remarks>
 	/// Set to 0 if not specified.
 	/// </remarks>
 	[Range(0, int.MaxValue)]
-	public int Cache
-	{
-		get => _cache;
-		set => SetProperty(ref _cache, value);
-	}
+	public partial int Cache { get; set; }
 
 	/// <inheritdoc/>
-	public Deinterlace Deinterlace
-	{
-		get => _deinterlace;
-		set => SetProperty(ref _deinterlace, value);
-	}
+	public partial Deinterlace Deinterlace { get; set; }
 
 	/// <inheritdoc/>
 	/// <remarks>
 	/// Set to 0 if not specified.
 	/// </remarks>
 	[Range(0, int.MaxValue)]
-	public int Refresh
-	{
-		get => _refresh;
-		set => SetProperty(ref _refresh, value);
-	}
+	public partial int Refresh { get; set; }
 
 	/// <inheritdoc/>
-	public string? AdditionalAttributes
-	{
-		get => _additionalAttributes;
-		set => SetProperty(ref _additionalAttributes, value);
-	}
+	public partial string? AdditionalAttributes { get; set; }
 
 	/// <inheritdoc/>
 	public IEnumerable<EntryModel> Entries { get; }

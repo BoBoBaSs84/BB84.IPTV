@@ -3,7 +3,7 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.Notifications;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.Settings.Base;
 
@@ -11,5 +11,6 @@ namespace BB84.IPTV.M3U.Editor.Application.Settings.Base;
 /// Represents the base class for application settings, providing common functionality
 /// for all settings classes.
 /// </summary>
-public abstract class SettingsBase : NotifiableObject
+[GenerateNotifications(fields: false)]
+public abstract partial class SettingsBase
 { }

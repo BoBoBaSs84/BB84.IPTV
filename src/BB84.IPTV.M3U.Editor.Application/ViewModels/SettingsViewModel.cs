@@ -14,8 +14,7 @@ using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.Settings;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
-using BB84.Notifications.Commands;
-using BB84.Notifications.Interfaces.Commands;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 
@@ -23,7 +22,8 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 /// Represents the view model for the settings page of the IPTV M3U Editor application, providing properties
 /// and commands for managing application settings such as general preferences and configurations.
 /// </summary>
-public sealed class SettingsViewModel : ViewModelBase, INavigateable
+[GenerateNotifications(fields: false)]
+public sealed partial class SettingsViewModel : ViewModelBase, INavigateable
 {
 	private readonly ISettingsService _settingsService;
 	private readonly IEventService _eventService;
@@ -31,13 +31,6 @@ public sealed class SettingsViewModel : ViewModelBase, INavigateable
 	private readonly ILanguageService _languageService;
 	private readonly IPathService _pathService;
 	private readonly ApplicationSettings _applicationSettings;
-	private bool _canLoadSettings = true;
-	private bool _canSaveSettings = true;
-	private IAsyncActionCommand? _loadCommand;
-	private IAsyncActionCommand? _saveCommand;
-	private IAsyncActionCommand? _browseDataDirectoryCommand;
-	private IAsyncActionCommand? _browseLogoDirectoryCommand;
-	private IAsyncActionCommand? _browseLogDirectoryCommand;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="SettingsViewModel"/> class.
@@ -61,6 +54,8 @@ public sealed class SettingsViewModel : ViewModelBase, INavigateable
 		Database = _applicationSettings.Database;
 		Logo = _applicationSettings.Logo;
 		Paths = _applicationSettings.Paths;
+		CanLoadSettings = true;
+		CanSaveSettings = true;
 	}
 
 	/// <summary>
@@ -111,51 +106,14 @@ public sealed class SettingsViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Indicates whether the application settings can be loaded.
 	/// </summary>
-	public bool CanLoadSettings
-	{
-		get => _canLoadSettings;
-		private set => SetProperty(ref _canLoadSettings, value);
-	}
+	public partial bool CanLoadSettings { get; private set; }
 
 	/// <summary>
 	/// Indicates whether the application settings can be saved.
 	/// </summary>
-	public bool CanSaveSettings
-	{
-		get => _canSaveSettings;
-		private set => SetProperty(ref _canSaveSettings, value);
-	}
+	public partial bool CanSaveSettings { get; private set; }
 
-	/// <summary>
-	/// Gets the command to load the application settings.
-	/// </summary>
-	public IAsyncActionCommand LoadCommand
-		=> _loadCommand ??= new AsyncActionCommand(LoadSettings, () => CanLoadSettings, OnError);
-
-	/// <summary>
-	/// Gets the command to save the application settings.
-	/// </summary>
-	public IAsyncActionCommand SaveCommand
-		=> _saveCommand ??= new AsyncActionCommand(SaveSettings, () => CanSaveSettings, OnError);
-
-	/// <summary>
-	/// Gets the command that picks the directory that holds the database.
-	/// </summary>
-	public IAsyncActionCommand BrowseDataDirectoryCommand
-		=> _browseDataDirectoryCommand ??= new AsyncActionCommand(BrowseDataDirectory, () => true, OnError);
-
-	/// <summary>
-	/// Gets the command that picks the directory that holds the cached logos.
-	/// </summary>
-	public IAsyncActionCommand BrowseLogoDirectoryCommand
-		=> _browseLogoDirectoryCommand ??= new AsyncActionCommand(BrowseLogoDirectory, () => true, OnError);
-
-	/// <summary>
-	/// Gets the command that picks the directory that holds the log files.
-	/// </summary>
-	public IAsyncActionCommand BrowseLogDirectoryCommand
-		=> _browseLogDirectoryCommand ??= new AsyncActionCommand(BrowseLogDirectory, () => true, OnError);
-
+	[ActionCommand(Name = "LoadCommand", CanExecute = nameof(CanLoadSettings), ExceptionHandler = nameof(OnError))]
 	private async Task LoadSettings()
 	{
 		try
@@ -172,6 +130,7 @@ public sealed class SettingsViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(Name = "SaveCommand", CanExecute = nameof(CanSaveSettings), ExceptionHandler = nameof(OnError))]
 	private async Task SaveSettings()
 	{
 		if (GetInvalidPath() is { } invalidPath)
@@ -202,18 +161,21 @@ public sealed class SettingsViewModel : ViewModelBase, INavigateable
 		}
 	}
 
+	[ActionCommand(ExceptionHandler = nameof(OnError))]
 	private async Task BrowseDataDirectory()
 	{
 		if (await PickDirectoryAsync(Resources.DataDirectoryDialogTitle, Paths.DataDirectory, DataDirectoryInUse).ConfigureAwait(false) is { } directory)
 			Paths.DataDirectory = directory;
 	}
 
+	[ActionCommand(ExceptionHandler = nameof(OnError))]
 	private async Task BrowseLogoDirectory()
 	{
 		if (await PickDirectoryAsync(Resources.LogoDirectoryDialogTitle, Paths.LogoDirectory, LogoDirectoryInUse).ConfigureAwait(false) is { } directory)
 			Paths.LogoDirectory = directory;
 	}
 
+	[ActionCommand(ExceptionHandler = nameof(OnError))]
 	private async Task BrowseLogDirectory()
 	{
 		if (await PickDirectoryAsync(Resources.LogDirectoryDialogTitle, Paths.LogDirectory, LogDirectoryInUse).ConfigureAwait(false) is { } directory)

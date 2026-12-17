@@ -4,23 +4,16 @@
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
-using BB84.Notifications;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Domain.Models;
 
 /// <summary>
 /// Represents metadata associated with an M3U entry.
 /// </summary>
-public sealed class MetadataModel : ValidatableObject, IMetadata
+[GenerateNotifications]
+public sealed partial class MetadataModel : IMetadata
 {
-	private bool _censored;
-	private string? _tvgId;
-	private string? _tvgName;
-	private string? _tvgLogo;
-	private string? _groupId;
-	private string? _groupTitle;
-	private string? _additionalAttributes;
-
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MetadataModel"/> class.
 	/// </summary>
@@ -43,51 +36,23 @@ public sealed class MetadataModel : ValidatableObject, IMetadata
 	}
 
 	/// <inheritdoc/>
-	public bool Censored
-	{
-		get => _censored;
-		set => SetProperty(ref _censored, value);
-	}
+	public partial bool Censored { get; set; }
 
 	/// <inheritdoc/>
-	public string? TvgId
-	{
-		get => _tvgId;
-		set => SetProperty(ref _tvgId, value);
-	}
+	public partial string? TvgId { get; set; }
 
 	/// <inheritdoc/>
-	public string? TvgName
-	{
-		get => _tvgName;
-		set => SetProperty(ref _tvgName, value);
-	}
+	public partial string? TvgName { get; set; }
 
 	/// <inheritdoc/>
-	public string? TvgLogo
-	{
-		get => _tvgLogo;
-		set => SetProperty(ref _tvgLogo, value);
-	}
+	public partial string? TvgLogo { get; set; }
 
 	/// <inheritdoc/>
-	public string? GroupId
-	{
-		get => _groupId;
-		set => SetProperty(ref _groupId, value);
-	}
+	public partial string? GroupId { get; set; }
 
 	/// <inheritdoc/>
-	public string? GroupTitle
-	{
-		get => _groupTitle;
-		set => SetProperty(ref _groupTitle, value);
-	}
+	public partial string? GroupTitle { get; set; }
 
 	/// <inheritdoc/>
-	public string? AdditionalAttributes
-	{
-		get => _additionalAttributes;
-		set => SetProperty(ref _additionalAttributes, value);
-	}
+	public partial string? AdditionalAttributes { get; set; }
 }

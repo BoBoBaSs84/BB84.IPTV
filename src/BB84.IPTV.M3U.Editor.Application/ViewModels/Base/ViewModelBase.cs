@@ -3,14 +3,15 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.Notifications;
+using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 
 /// <summary>
 /// The base class for all view models.
 /// </summary>
-public abstract class ViewModelBase : NotifiableObject
+[GenerateNotifications(fields: false)]
+public abstract partial class ViewModelBase
 {
 	private readonly SynchronizationContext? _synchronizationContext = SynchronizationContext.Current;
 

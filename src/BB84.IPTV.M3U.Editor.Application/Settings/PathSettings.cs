@@ -1,4 +1,4 @@
-// Copyright: 2026 Robert Peter Meyer
+﻿// Copyright: 2026 Robert Peter Meyer
 // License: MIT
 //
 // This source code is licensed under the MIT license found in the
@@ -28,17 +28,40 @@ public sealed class PathSettings : SettingsBase
 	/// Gets or sets the directory that holds the database, empty for the per-user data directory.
 	/// </summary>
 	[GenerateIniFileValue]
-	public string DataDirectory { get => _dataDirectory; set => SetProperty(ref _dataDirectory, value ?? string.Empty); }
+	public string DataDirectory
+	{
+		get => _dataDirectory;
+		set => SetPath(ref _dataDirectory, value, nameof(DataDirectory));
+	}
 
 	/// <summary>
 	/// Gets or sets the directory that holds the cached logos, empty for <c>logos</c> below the data directory.
 	/// </summary>
 	[GenerateIniFileValue]
-	public string LogoDirectory { get => _logoDirectory; set => SetProperty(ref _logoDirectory, value ?? string.Empty); }
+	public string LogoDirectory
+	{
+		get => _logoDirectory;
+		set => SetPath(ref _logoDirectory, value, nameof(LogoDirectory));
+	}
 
 	/// <summary>
 	/// Gets or sets the directory that holds the log files, empty for <c>logs</c> below the data directory.
 	/// </summary>
 	[GenerateIniFileValue]
-	public string LogDirectory { get => _logDirectory; set => SetProperty(ref _logDirectory, value ?? string.Empty); }
+	public string LogDirectory
+	{
+		get => _logDirectory;
+		set => SetPath(ref _logDirectory, value, nameof(LogDirectory));
+	}
+
+	private void SetPath(ref string field, string? value, string propertyName)
+	{
+		value ??= string.Empty;
+		if (field == value)
+			return;
+
+		RaisePropertyChanging(propertyName);
+		field = value;
+		RaisePropertyChanged(propertyName);
+	}
 }
