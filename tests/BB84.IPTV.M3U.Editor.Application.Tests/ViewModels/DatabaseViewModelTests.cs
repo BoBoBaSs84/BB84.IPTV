@@ -199,6 +199,24 @@ public sealed class DatabaseViewModelTests : IDisposable
 	}
 
 	[TestMethod]
+	public async Task DisposingShouldCancelTheRunningLogoCache()
+	{
+		TaskCompletionSource<int> cacheCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		CancellationToken observed = default;
+		_logoServiceMock.Setup(x => x.CacheLogosAsync(It.IsAny<LogoCacheRequest?>(), It.IsAny<CancellationToken>()))
+			.Callback((LogoCacheRequest? _, CancellationToken cancellationToken) => observed = cancellationToken)
+			.Returns(cacheCompleted.Task);
+
+		Task execution = _sut.CacheLogosCommand.ExecuteAsync(TestContext.CancellationToken);
+
+		_sut.Dispose();
+		Assert.IsTrue(observed.IsCancellationRequested);
+
+		cacheCompleted.TrySetCanceled(observed);
+		await execution.ConfigureAwait(false);
+	}
+
+	[TestMethod]
 	public async Task AFailedLogoCacheShouldReachTheUserInterfaceThread()
 	{
 		_logoServiceMock.Setup(x => x.GetStatusAsync(It.IsAny<CancellationToken>()))
