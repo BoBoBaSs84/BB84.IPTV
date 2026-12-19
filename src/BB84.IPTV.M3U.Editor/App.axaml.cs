@@ -63,7 +63,7 @@ public partial class App : AvaloniaApp
 		desktop.Startup += async (s, e) => await OnStartupAsync(desktop).ConfigureAwait(true);
 		desktop.Exit += (s, e) => OnExit();
 		Dispatcher.UIThread.UnhandledException += (s, e) => Log.UnhandledException(_logger!, e.Exception);
-		_eventService!.Subscribe<RestartRequestedEvent>(e => OnRestartRequested(desktop));
+		_eventService!.Subscribe<RestartRequestedEvent>(e => _ = OnRestartRequestedAsync(desktop));
 		_eventService.Subscribe<ExitRequestedEvent>(e => OnExitRequested(desktop));
 	}
 
@@ -194,11 +194,25 @@ public partial class App : AvaloniaApp
 			desktop.Shutdown();
 	}
 
-	private void OnRestartRequested(IClassicDesktopStyleApplicationLifetime desktop)
+	private async Task OnRestartRequestedAsync(IClassicDesktopStyleApplicationLifetime desktop)
 	{
 		Log.ApplicationRestartRequested(_logger!);
-		Process.Start(Environment.ProcessPath!, desktop.Args ?? []);
-		desktop.Shutdown();
+
+		try
+		{
+			// The shutdown forces the main window to close without its question about unsaved changes,
+			// so it is asked here, before the new process starts.
+			if (!await _host!.Services.GetRequiredService<PlaylistsViewModel>().ConfirmCloseAsync().ConfigureAwait(true))
+				return;
+
+			Process.Start(Environment.ProcessPath!, desktop.Args ?? []);
+			desktop.Shutdown();
+		}
+		catch (Exception ex)
+		{
+			// The notification service logs what it shows, so the message is published only.
+			_eventService!.Publish(new ErrorOccuredEvent(ex.Message, ex));
+		}
 	}
 
 	/// <summary>
