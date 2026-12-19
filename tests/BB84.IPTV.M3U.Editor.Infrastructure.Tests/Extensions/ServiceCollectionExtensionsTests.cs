@@ -3,6 +3,8 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Settings;
 using BB84.IPTV.M3U.Editor.Infrastructure.Common;
 using BB84.IPTV.M3U.Editor.Infrastructure.Extensions;
@@ -74,6 +76,28 @@ public sealed class ServiceCollectionExtensionsTests
 		Assert.IsNull(descriptor.ImplementationInstance, "An instance registration is never disposed by the container.");
 		Assert.IsNotNull(descriptor.ImplementationFactory);
 		Assert.AreEqual(ServiceLifetime.Singleton, descriptor.Lifetime);
+	}
+
+	[TestMethod]
+	[DataRow(0)]
+	[DataRow(-1)]
+	public void AMaxBatchSizeBelowOneShouldNotBreakTheDatabaseContext(int maxBatchSize)
+	{
+		ApplicationSettings settings = new();
+		settings.Database.MaxBatchSize = maxBatchSize;
+
+		Mock<IPathService> pathServiceMock = new();
+		pathServiceMock.Setup(x => x.DataDirectory).Returns(Path.GetTempPath());
+		pathServiceMock.Setup(x => x.DatabaseFilePath).Returns(":memory:");
+
+		ServiceCollection services = new();
+		_ = services.AddSingleton(settings)
+			.AddSingleton(pathServiceMock.Object)
+			.RegisterDatabaseContext(new Mock<IHostEnvironment>().Object);
+
+		using ServiceProvider provider = services.BuildServiceProvider();
+
+		Assert.IsNotNull(provider.GetRequiredService<IDatabaseContext>());
 	}
 
 	/// <summary>
