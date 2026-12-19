@@ -309,6 +309,7 @@ public sealed partial class DatabaseViewModel : ViewModelBase, INavigateable, ID
 	/// </summary>
 	public void Dispose()
 	{
+		_logoCacheCancellation?.Cancel();
 		_logoCacheCancellation?.Dispose();
 		_logoCacheCancellation = null;
 	}
