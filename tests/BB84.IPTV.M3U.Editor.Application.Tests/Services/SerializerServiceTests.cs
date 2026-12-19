@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 
 using BB84.IPTV.M3U.Editor.Application.Services;
+using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
 using BB84.IPTV.M3U.Editor.Domain.Enumerators;
 using BB84.IPTV.M3U.Editor.Domain.Models;
 
@@ -201,6 +202,23 @@ public sealed class SerializerServiceTests
 		Assert.Contains(",Channel 1", result);
 		Assert.Contains("#EXTGRP:Favorites", result);
 		Assert.Contains("https://example.com/stream", result);
+	}
+
+	[TestMethod]
+	public void SerializeShouldReplaceDoubleQuotesInAttributeValues()
+	{
+		MetadataModel metadata = new() { TvgName = "Say \"Hi\"", GroupTitle = "19\" TV, News" };
+		PlaylistModel playlist = new(new PlaylistModel() { UrlTvg = "https://tvg.example/\"a\"" }, [new EntryModel("Say \"Hi\"", "https://example.com/stream", -1, null, metadata)]);
+
+		IPlaylist result = _sut.Deserialize(Encoding.UTF8.GetBytes(_sut.Serialize(playlist)));
+
+		EntryModel entry = result.Entries.Single();
+		Assert.AreEqual("https://tvg.example/'a'", result.UrlTvg);
+		Assert.IsNull(result.AdditionalAttributes);
+		Assert.AreEqual("Say 'Hi'", entry.Metadata.TvgName);
+		Assert.AreEqual("19' TV, News", entry.Metadata.GroupTitle);
+		Assert.IsNull(entry.Metadata.AdditionalAttributes);
+		Assert.AreEqual("Say \"Hi\"", entry.Title, "The title is not quoted, it keeps its double quotes.");
 	}
 
 	[TestMethod]

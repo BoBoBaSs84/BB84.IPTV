@@ -288,8 +288,9 @@ public sealed partial class SerializerService(IProviderService providerService) 
 
 	private static void AppendAttribute(StringBuilder sb, string key, string? value)
 	{
+		// M3U has no escape sequence for a double quote, it would end the value early.
 		if (value is not null)
-			sb.Append(' ').Append(key).Append("=\"").Append(value).Append('"');
+			sb.Append(' ').Append(key).Append("=\"").Append(value.Replace('"', '\'')).Append('"');
 	}
 
 	private static void AppendRaw(StringBuilder sb, string? text)
