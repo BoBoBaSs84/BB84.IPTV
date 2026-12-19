@@ -122,7 +122,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, INavigateable
 
 			await _settingsService
 				.LoadAsync()
-				.ConfigureAwait(false);
+				.ConfigureAwait(true);
 		}
 		finally
 		{
@@ -145,7 +145,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, INavigateable
 
 			await _settingsService
 				.SaveAsync(_applicationSettings)
-				.ConfigureAwait(false);
+				.ConfigureAwait(true);
 
 			// Reported after the save, so the restart the user is offered finds the new value in
 			// the settings file. A restart that comes first would read the old one again.
@@ -164,21 +164,21 @@ public sealed partial class SettingsViewModel : ViewModelBase, INavigateable
 	[ActionCommand(ExceptionHandler = nameof(OnError))]
 	private async Task BrowseDataDirectory()
 	{
-		if (await PickDirectoryAsync(Resources.DataDirectoryDialogTitle, Paths.DataDirectory, DataDirectoryInUse).ConfigureAwait(false) is { } directory)
+		if (await PickDirectoryAsync(Resources.DataDirectoryDialogTitle, Paths.DataDirectory, DataDirectoryInUse).ConfigureAwait(true) is { } directory)
 			Paths.DataDirectory = directory;
 	}
 
 	[ActionCommand(ExceptionHandler = nameof(OnError))]
 	private async Task BrowseLogoDirectory()
 	{
-		if (await PickDirectoryAsync(Resources.LogoDirectoryDialogTitle, Paths.LogoDirectory, LogoDirectoryInUse).ConfigureAwait(false) is { } directory)
+		if (await PickDirectoryAsync(Resources.LogoDirectoryDialogTitle, Paths.LogoDirectory, LogoDirectoryInUse).ConfigureAwait(true) is { } directory)
 			Paths.LogoDirectory = directory;
 	}
 
 	[ActionCommand(ExceptionHandler = nameof(OnError))]
 	private async Task BrowseLogDirectory()
 	{
-		if (await PickDirectoryAsync(Resources.LogDirectoryDialogTitle, Paths.LogDirectory, LogDirectoryInUse).ConfigureAwait(false) is { } directory)
+		if (await PickDirectoryAsync(Resources.LogDirectoryDialogTitle, Paths.LogDirectory, LogDirectoryInUse).ConfigureAwait(true) is { } directory)
 			Paths.LogDirectory = directory;
 	}
 
@@ -195,7 +195,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, INavigateable
 
 		return await _fileDialogService
 			.ShowOpenFolderDialogAsync(title, startPath)
-			.ConfigureAwait(false);
+			.ConfigureAwait(true);
 	}
 
 	/// <summary>
