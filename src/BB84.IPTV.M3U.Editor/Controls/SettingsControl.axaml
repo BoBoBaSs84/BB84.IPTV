@@ -125,6 +125,7 @@
 				<NumericUpDown Grid.Row="1"
 											 Grid.Column="1"
 											 Classes="Integer"
+											 Minimum="1"
 											 Value="{Binding Database.MaxBatchSize}" />
 				<TextBlock Grid.Row="2"
 									 Grid.Column="0"

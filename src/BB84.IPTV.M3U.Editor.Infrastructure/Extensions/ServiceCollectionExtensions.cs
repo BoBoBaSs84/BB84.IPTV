@@ -73,7 +73,7 @@ internal static class ServiceCollectionExtensions
 			options.UseSqlite(connectionString, options =>
 			{
 				options.CommandTimeout(settings.CommandTimeout);
-				options.MaxBatchSize(settings.MaxBatchSize);
+				options.MaxBatchSize(Math.Max(1, settings.MaxBatchSize));
 				options.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
 			});
 
