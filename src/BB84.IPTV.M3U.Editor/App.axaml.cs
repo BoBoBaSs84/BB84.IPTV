@@ -63,8 +63,8 @@ public partial class App : AvaloniaApp
 		desktop.Startup += async (s, e) => await OnStartupAsync(desktop).ConfigureAwait(true);
 		desktop.Exit += (s, e) => OnExit();
 		Dispatcher.UIThread.UnhandledException += (s, e) => Log.UnhandledException(_logger!, e.Exception);
-		_eventService!.Subscribe<RestartRequestedEvent>(e => _ = OnRestartRequestedAsync(desktop));
-		_eventService.Subscribe<ExitRequestedEvent>(e => OnExitRequested(desktop));
+		_eventService?.Subscribe<RestartRequestedEvent>(e => _ = OnRestartRequestedAsync(desktop));
+		_eventService?.Subscribe<ExitRequestedEvent>(e => OnExitRequested(desktop));
 	}
 
 	private async Task OnStartupAsync(IClassicDesktopStyleApplicationLifetime desktop)
