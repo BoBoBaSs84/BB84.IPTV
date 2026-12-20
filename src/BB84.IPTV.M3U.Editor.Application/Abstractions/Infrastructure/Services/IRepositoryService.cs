@@ -3,7 +3,8 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories.Base;
+using BB84.IPTV.M3U.Editor.Domain.Entities;
 
 namespace BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 
@@ -15,67 +16,67 @@ public interface IRepositoryService
 	/// <summary>
 	/// The repository instance for what is known about the catalog synchronization.
 	/// </summary>
-	ICatalogSyncRepository CatalogSyncs { get; }
+	IRepositoryBase<CatalogSyncEntity> CatalogSyncs { get; }
 
 	/// <summary>
 	/// The repository instance for managing categories.
 	/// </summary>
-	ICategoryRepository Categories { get; }
+	IRepositoryBase<CategoryEntity> Categories { get; }
 
 	/// <summary>
 	/// The repository instance for managing channels.
 	/// </summary>
-	IChannelRepository Channels { get; }
+	IRepositoryBase<ChannelEntity> Channels { get; }
 
 	/// <summary>
 	/// The repository instance for managing countries.
 	/// </summary>
-	ICountryRepository Countries { get; }
+	IRepositoryBase<CountryEntity> Countries { get; }
 
 	/// <summary>
 	/// The repository instance for managing user defined channels.
 	/// </summary>
-	ICustomChannelRepository CustomChannels { get; }
+	IRepositoryBase<CustomChannelEntity> CustomChannels { get; }
 
 	/// <summary>
 	/// The repository instance for managing feeds.
 	/// </summary>
-	IFeedRepository Feeds { get; }
+	IRepositoryBase<FeedEntity> Feeds { get; }
 
 	/// <summary>
 	/// The repository instance for managing guides.
 	/// </summary>
-	IGuideRepository Guides { get; }
+	IRepositoryBase<GuideEntity> Guides { get; }
 
 	/// <summary>
 	/// The repository instance for managing the guide mappings of the playlists.
 	/// </summary>
-	IGuideMappingRepository GuideMappings { get; }
+	IRepositoryBase<GuideMappingEntity> GuideMappings { get; }
 
 	/// <summary>
 	/// The repository instance for managing languages.
 	/// </summary>
-	ILanguageRepository Languages { get; }
+	IRepositoryBase<LanguageEntity> Languages { get; }
 
 	/// <summary>
 	/// The repository instance for managing logos.
 	/// </summary>
-	ILogoRepository Logos { get; }
+	IRepositoryBase<LogoEntity> Logos { get; }
 
 	/// <summary>
 	/// The repository instance for managing playlists.
 	/// </summary>
-	IPlaylistRepository Playlists { get; }
+	IRepositoryBase<PlaylistEntity> Playlists { get; }
 
 	/// <summary>
 	/// The repository instance for managing playlist entries.
 	/// </summary>
-	IPlaylistEntryRepository PlaylistEntries { get; }
+	IRepositoryBase<PlaylistEntryEntity> PlaylistEntries { get; }
 
 	/// <summary>
 	/// The repository instance for managing streams.
 	/// </summary>
-	IStreamRepository Streams { get; }
+	IRepositoryBase<StreamEntity> Streams { get; }
 
 	/// <summary>
 	/// Indicates whether the service can establish a connection to the database, ensuring that it is accessible and

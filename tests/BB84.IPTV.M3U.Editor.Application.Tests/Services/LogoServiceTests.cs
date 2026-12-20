@@ -8,7 +8,7 @@ using System.Linq.Expressions;
 
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
 using BB84.Eventing;
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories.Base;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Common;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Requests;
@@ -30,8 +30,8 @@ namespace BB84.IPTV.M3U.Editor.Application.Tests.Services;
 [TestClass]
 public sealed partial class LogoServiceTests
 {
-	private readonly Mock<ILogoRepository> _logoRepositoryMock = new();
-	private readonly Mock<IChannelRepository> _channelRepositoryMock = new();
+	private readonly Mock<IRepositoryBase<LogoEntity>> _logoRepositoryMock = new();
+	private readonly Mock<IRepositoryBase<ChannelEntity>> _channelRepositoryMock = new();
 	private readonly Mock<IDownloadService> _downloadServiceMock = new();
 	private readonly Mock<ILogoStoreService> _logoStoreServiceMock = new();
 	private readonly Mock<IEventService> _eventServiceMock = new();

@@ -4,7 +4,7 @@
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories.Base;
 using BB84.IPTV.M3U.Editor.Application.Events;
 using BB84.IPTV.M3U.Editor.Domain.Entities;
 
@@ -35,7 +35,7 @@ public sealed partial class DatabaseServiceTests
 	{
 		CancellationToken token = CancellationToken.None;
 		MockSequence sequence = new();
-		Mock<ILogoRepository> logoRepositoryMock = new();
+		Mock<IRepositoryBase<LogoEntity>> logoRepositoryMock = new();
 		List<string?> deletedPaths = [];
 		_repositoryServiceMock.Setup(r => r.Logos).Returns(logoRepositoryMock.Object);
 		logoRepositoryMock.InSequence(sequence).Setup(r => r.GetListAsync(It.IsAny<Query<LogoEntity>>(), token))

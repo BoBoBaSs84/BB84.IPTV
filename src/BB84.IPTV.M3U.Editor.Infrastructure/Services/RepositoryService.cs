@@ -4,10 +4,10 @@
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence;
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories.Base;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Domain.Entities;
-using BB84.IPTV.M3U.Editor.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Infrastructure.Persistence.Repositories.Base;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -16,79 +16,42 @@ namespace BB84.IPTV.M3U.Editor.Infrastructure.Services;
 /// <summary>
 /// Represents a service that provides access to various repositories.
 /// </summary>
-internal sealed class RepositoryService : IRepositoryService
+/// <param name="context">The database context used for repository operations.</param>
+internal sealed class RepositoryService(IDatabaseContext context) : IRepositoryService
 {
 	private const string CountUserTablesSql =
 		"SELECT COUNT(*) AS \"Value\" FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('__EFMigrationsHistory', '__EFMigrationsLock')";
 
-	private readonly IDatabaseContext _context;
-	private readonly Lazy<ICatalogSyncRepository> _catalogSyncRepository;
-	private readonly Lazy<ICategoryRepository> _categoryRepository;
-	private readonly Lazy<IChannelRepository> _channelRepository;
-	private readonly Lazy<ICountryRepository> _countryRepository;
-	private readonly Lazy<ICustomChannelRepository> _customChannelRepository;
-	private readonly Lazy<IFeedRepository> _feedRepository;
-	private readonly Lazy<IGuideRepository> _guideRepository;
-	private readonly Lazy<IGuideMappingRepository> _guideMappingRepository;
-	private readonly Lazy<ILanguageRepository> _languageRepository;
-	private readonly Lazy<ILogoRepository> _logoRepository;
-	private readonly Lazy<IPlaylistRepository> _playlistRepository;
-	private readonly Lazy<IPlaylistEntryRepository> _playlistEntryRepository;
-	private readonly Lazy<IStreamRepository> _streamRepository;
-
-	/// <summary>
-	/// Initializes a new instance of the <see cref="RepositoryService"/> class.
-	/// </summary>
-	/// <param name="context">The database context used for repository operations.</param>
-	public RepositoryService(IDatabaseContext context)
-	{
-		_context = context;
-		_catalogSyncRepository = new Lazy<ICatalogSyncRepository>(() => new CatalogSyncRepository(_context));
-		_categoryRepository = new Lazy<ICategoryRepository>(() => new CategoryRepository(_context));
-		_channelRepository = new Lazy<IChannelRepository>(() => new ChannelRepository(_context));
-		_countryRepository = new Lazy<ICountryRepository>(() => new CountryRepository(_context));
-		_customChannelRepository = new Lazy<ICustomChannelRepository>(() => new CustomChannelRepository(_context));
-		_feedRepository = new Lazy<IFeedRepository>(() => new FeedRepository(_context));
-		_guideRepository = new Lazy<IGuideRepository>(() => new GuideRepository(_context));
-		_guideMappingRepository = new Lazy<IGuideMappingRepository>(() => new GuideMappingRepository(_context));
-		_languageRepository = new Lazy<ILanguageRepository>(() => new LanguageRepository(_context));
-		_logoRepository = new Lazy<ILogoRepository>(() => new LogoRepository(_context));
-		_playlistRepository = new Lazy<IPlaylistRepository>(() => new PlaylistRepository(_context));
-		_playlistEntryRepository = new Lazy<IPlaylistEntryRepository>(() => new PlaylistEntryRepository(_context));
-		_streamRepository = new Lazy<IStreamRepository>(() => new StreamRepository(_context));
-	}
-
-	public ICatalogSyncRepository CatalogSyncs => _catalogSyncRepository.Value;
-	public ICategoryRepository Categories => _categoryRepository.Value;
-	public IChannelRepository Channels => _channelRepository.Value;
-	public ICountryRepository Countries => _countryRepository.Value;
-	public ICustomChannelRepository CustomChannels => _customChannelRepository.Value;
-	public IFeedRepository Feeds => _feedRepository.Value;
-	public IGuideRepository Guides => _guideRepository.Value;
-	public IGuideMappingRepository GuideMappings => _guideMappingRepository.Value;
-	public ILanguageRepository Languages => _languageRepository.Value;
-	public ILogoRepository Logos => _logoRepository.Value;
-	public IPlaylistRepository Playlists => _playlistRepository.Value;
-	public IPlaylistEntryRepository PlaylistEntries => _playlistEntryRepository.Value;
-	public IStreamRepository Streams => _streamRepository.Value;
-
+	public IRepositoryBase<CatalogSyncEntity> CatalogSyncs => field ??= new RepositoryBase<CatalogSyncEntity>(context);
+	public IRepositoryBase<CategoryEntity> Categories => field ??= new RepositoryBase<CategoryEntity>(context);
+	public IRepositoryBase<ChannelEntity> Channels => field ??= new RepositoryBase<ChannelEntity>(context);
+	public IRepositoryBase<CountryEntity> Countries => field ??= new RepositoryBase<CountryEntity>(context);
+	public IRepositoryBase<CustomChannelEntity> CustomChannels => field ??= new RepositoryBase<CustomChannelEntity>(context);
+	public IRepositoryBase<FeedEntity> Feeds => field ??= new RepositoryBase<FeedEntity>(context);
+	public IRepositoryBase<GuideEntity> Guides => field ??= new RepositoryBase<GuideEntity>(context);
+	public IRepositoryBase<GuideMappingEntity> GuideMappings => field ??= new RepositoryBase<GuideMappingEntity>(context);
+	public IRepositoryBase<LanguageEntity> Languages => field ??= new RepositoryBase<LanguageEntity>(context);
+	public IRepositoryBase<LogoEntity> Logos => field ??= new RepositoryBase<LogoEntity>(context);
+	public IRepositoryBase<PlaylistEntity> Playlists => field ??= new RepositoryBase<PlaylistEntity>(context);
+	public IRepositoryBase<PlaylistEntryEntity> PlaylistEntries => field ??= new RepositoryBase<PlaylistEntryEntity>(context);
+	public IRepositoryBase<StreamEntity> Streams => field ??= new RepositoryBase<StreamEntity>(context);
 
 	public async Task<bool> CanConnectAsync(CancellationToken cancellationToken = default)
-		=> await _context.Database.CanConnectAsync(cancellationToken).ConfigureAwait(false);
+		=> await context.Database.CanConnectAsync(cancellationToken).ConfigureAwait(false);
 
 	public async Task<int> CommitChangesAsync(CancellationToken token = default)
-		=> await _context.SaveChangesAsync(token).ConfigureAwait(false);
+		=> await context.SaveChangesAsync(token).ConfigureAwait(false);
 
 	public async Task MigrateDatabaseAsync(CancellationToken cancellationToken = default)
 	{
 		if (await IsDatabaseWithoutMigrationsAsync(cancellationToken).ConfigureAwait(false))
 		{
-			await _context.Database
+			await context.Database
 				.EnsureDeletedAsync(cancellationToken)
 				.ConfigureAwait(false);
 		}
 
-		await _context.Database
+		await context.Database
 			.MigrateAsync(cancellationToken)
 			.ConfigureAwait(false);
 	}
@@ -118,14 +81,14 @@ internal sealed class RepositoryService : IRepositoryService
 	/// </summary>
 	private async Task<bool> IsDatabaseWithoutMigrationsAsync(CancellationToken cancellationToken)
 	{
-		IEnumerable<string> appliedMigrations = await _context.Database
+		IEnumerable<string> appliedMigrations = await context.Database
 			.GetAppliedMigrationsAsync(cancellationToken)
 			.ConfigureAwait(false);
 
 		if (appliedMigrations.Any())
 			return false;
 
-		int tableCount = await _context.Database
+		int tableCount = await context.Database
 			.SqlQueryRaw<int>(CountUserTablesSql)
 			.SingleAsync(cancellationToken)
 			.ConfigureAwait(false);
