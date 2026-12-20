@@ -74,6 +74,41 @@ public sealed class MainViewModelTests
 	}
 
 	[TestMethod]
+	public async Task ADelayedStatusShouldClearItself()
+	{
+		EventService eventService = new();
+		MainViewModel viewModel = CreateMainViewModel(eventService);
+		TaskCompletionSource cleared = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		viewModel.PropertyChanged += (_, _) =>
+		{
+			if (viewModel.StatusText.Length == 0)
+				cleared.TrySetResult();
+		};
+
+		eventService.Publish(new DelayedStatusChangedEvent("Saved", 50));
+
+		await cleared.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.CancellationToken).ConfigureAwait(false);
+		Assert.AreEqual(string.Empty, viewModel.StatusText);
+	}
+
+	[TestMethod]
+	[DataRow("Exported")]
+	[DataRow("Saved")]
+	public async Task AnExpiredStatusShouldNotClearANewerOne(string newerText)
+	{
+		EventService eventService = new();
+		MainViewModel viewModel = CreateMainViewModel(eventService);
+
+		eventService.Publish(new DelayedStatusChangedEvent("Saved", 50));
+		eventService.Publish(new DelayedStatusChangedEvent(newerText, 60000));
+
+		// Well past the first duration, well before the second.
+		await Task.Delay(500, TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.AreEqual(newerText, viewModel.StatusText);
+	}
+
+	[TestMethod]
 	public void TheProgressBarShouldFollowTheProgressEvent()
 	{
 		EventService eventService = new();

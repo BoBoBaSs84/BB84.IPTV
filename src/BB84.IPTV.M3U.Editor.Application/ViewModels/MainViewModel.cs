@@ -27,7 +27,7 @@ public sealed partial class MainViewModel : ViewModelBase, INavigateable
 	private readonly IHostEnvironment _hostEnvironment;
 	private readonly INotificationService _notificationService;
 	private readonly IUserService _userService;
-
+	private StatusChangedEvent? _currentStatus;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MainViewModel"/> class.
@@ -121,13 +121,21 @@ public sealed partial class MainViewModel : ViewModelBase, INavigateable
 
 	private void ChangeStatus(StatusChangedEvent @event)
 	{
+		_currentStatus = @event;
 		StatusText = @event.Text;
 
 		if (@event.AutoClear)
 		{
 			_ = Task.Delay(@event.Duration)
-				.ContinueWith(_ => Invoke(() => StatusText = string.Empty), TaskScheduler.Default);
+				.ContinueWith(_ => Invoke(() => ClearStatus(@event)), TaskScheduler.Default);
 		}
+	}
+
+	private void ClearStatus(StatusChangedEvent @event)
+	{
+		// Compare the event, not the text: the same message can be shown twice in a row.
+		if (ReferenceEquals(_currentStatus, @event))
+			StatusText = string.Empty;
 	}
 
 	private void OnProgressChanged(ProgressChangedEvent @event)
