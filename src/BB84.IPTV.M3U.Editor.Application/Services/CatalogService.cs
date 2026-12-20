@@ -92,26 +92,23 @@ internal sealed class CatalogService(IServiceScopeFactory serviceScopeFactory) :
 			? channels
 			: channels.Where(channel => Contains(channel.Categories, category));
 
-		List<string> candidateIds = [.. candidates.Select(channel => channel.Channel)];
+		if (!query.IncludeWithoutStream)
+		{
+			HashSet<string> streamedChannels = await LoadStreamedChannelsAsync(repositoryService, cancellationToken).ConfigureAwait(false);
+			candidates = candidates.Where(channel => streamedChannels.Contains(channel.Channel));
+		}
 
-		// Feeds and streams of every candidate are only needed for the filters, the page itself is
+		// The feeds of every candidate are only needed for the language filter, the page itself is
 		// served by the smaller lookups below.
 		ILookup<string, FeedEntity> feedsByChannel = filterByLanguage
-			? await LoadFeedsAsync(repositoryService, candidateIds, cancellationToken).ConfigureAwait(false)
+			? await LoadFeedsAsync(repositoryService, [.. candidates.Select(channel => channel.Channel)], cancellationToken).ConfigureAwait(false)
 			: EmptyLookup<FeedEntity>();
-
-		ILookup<string, StreamEntity> streamsByChannel = query.IncludeWithoutStream
-			? EmptyLookup<StreamEntity>()
-			: await LoadStreamsAsync(repositoryService, candidateIds, cancellationToken).ConfigureAwait(false);
 
 		if (filterByLanguage)
 		{
 			candidates = candidates
 				.Where(channel => feedsByChannel[channel.Channel].Any(feed => Contains(feed.Languages, language)));
 		}
-
-		if (!query.IncludeWithoutStream)
-			candidates = candidates.Where(channel => streamsByChannel[channel.Channel].Any());
 
 		List<ChannelEntity> matches = [.. candidates];
 		List<ChannelEntity> page = [.. matches.Skip(query.Skip).Take(query.PageSize)];
@@ -120,8 +117,7 @@ internal sealed class CatalogService(IServiceScopeFactory serviceScopeFactory) :
 		if (!filterByLanguage)
 			feedsByChannel = await LoadFeedsAsync(repositoryService, pageIds, cancellationToken).ConfigureAwait(false);
 
-		if (query.IncludeWithoutStream)
-			streamsByChannel = await LoadStreamsAsync(repositoryService, pageIds, cancellationToken).ConfigureAwait(false);
+		ILookup<string, StreamEntity> streamsByChannel = await LoadStreamsAsync(repositoryService, pageIds, cancellationToken).ConfigureAwait(false);
 
 		List<LogoEntity> logos = await LoadChunkedAsync(
 			repositoryService.Logos,
@@ -185,6 +181,21 @@ internal sealed class CatalogService(IServiceScopeFactory serviceScopeFactory) :
 			cancellationToken).ConfigureAwait(false);
 
 		return feeds.ToLookup(feed => feed.Channel, StringComparer.OrdinalIgnoreCase);
+	}
+
+	/// <summary>
+	/// Loads the identifiers of all channels that have a stream, without loading the streams.
+	/// </summary>
+	private static async Task<HashSet<string>> LoadStreamedChannelsAsync(IRepositoryService repositoryService, CancellationToken cancellationToken)
+	{
+		IReadOnlyList<string> channels = await repositoryService.Streams
+			.GetListAsync(
+				stream => stream.Channel!,
+				new Query<StreamEntity> { Where = stream => stream.Channel != null },
+				cancellationToken)
+			.ConfigureAwait(false);
+
+		return [.. channels];
 	}
 
 	private static async Task<ILookup<string, StreamEntity>> LoadStreamsAsync(IRepositoryService repositoryService, IReadOnlyList<string> channelIds, CancellationToken cancellationToken)
