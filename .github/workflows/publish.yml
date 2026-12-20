@@ -1,0 +1,92 @@
+name: Publish
+
+on:
+  workflow_dispatch:
+
+# Two runs must not create releases at the same time.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  PROJECT: src/BB84.IPTV.M3U.Editor/BB84.IPTV.M3U.Editor.csproj
+
+jobs:
+  publish:
+    name: Build, test and release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+
+      - name: Setup the .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The version is time-based, so it is evaluated once and pinned for every platform.
+      - name: Get the version from the project
+        run: |
+          VERSION=$(dotnet msbuild "$PROJECT" -p:Configuration=Release -getProperty:Version)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Restore the dependencies
+        run: dotnet restore BB84.IPTV.slnx
+
+      - name: Build the solution
+        run: dotnet build BB84.IPTV.slnx --configuration Release --no-restore
+
+      - name: Run the tests
+        run: dotnet test BB84.IPTV.slnx --configuration Release --no-build --report-trx --results-directory ./test-results
+
+      - name: Upload the test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: ./test-results
+          retention-days: 7
+
+      # The output paths of the projects carry no runtime identifier, so every platform gets its own artifacts path.
+      - name: Publish the application
+        run: |
+          mkdir release
+          for rid in win-x64 linux-x64 osx-arm64; do
+            out="$RUNNER_TEMP/publish/$rid"
+            dotnet publish "$PROJECT" --configuration Release --framework net10.0 --runtime "$rid" --self-contained \
+              --artifacts-path "$RUNNER_TEMP/artifacts/$rid" --output "$out" -p:Version="$VERSION"
+
+            # The native packages bring their debug symbols along, which are larger than the application.
+            rm -f "$out"/*.pdb
+            cp LICENSE "$out"
+
+            name="BB84.IPTV.M3U.Editor-$VERSION-$rid"
+            if [[ $rid == win-* ]]; then
+              (cd "$out" && zip -r "$GITHUB_WORKSPACE/release/$name.zip" .)
+            else
+              # A tarball keeps the executable bit.
+              tar -czf "release/$name.tar.gz" -C "$out" .
+            fi
+          done
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A version with a suffix, such as "-Alpha", is a pre-release.
+          flags=()
+          if [[ $VERSION == *-* ]]; then flags+=(--prerelease); fi
+
+          gh release create "v$VERSION" release/* \
+            --target "$GITHUB_SHA" \
+            --title "Release $VERSION" \
+            --generate-notes \
+            "${flags[@]}"

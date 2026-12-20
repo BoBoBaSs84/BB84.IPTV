@@ -11,7 +11,7 @@
 [![Commit](https://img.shields.io/github/last-commit/BoBoBaSs84/BB84.IPTV)](https://github.com/BoBoBaSs84/BB84.IPTV/commit/main)
 [![Size](https://img.shields.io/github/repo-size/BoBoBaSs84/BB84.IPTV)](https://github.com/BoBoBaSs84/BB84.IPTV)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/BoBoBaSs84/BB84.IPTV)](https://github.com/BoBoBaSs84/BB84.IPTV/releases/latest)
+[![Release](https://img.shields.io/github/v/release/BoBoBaSs84/BB84.IPTV?include_prereleases)](https://github.com/BoBoBaSs84/BB84.IPTV/releases)
 
 A desktop application to view, create, edit and merge IPTV playlists (M3U). Channel data comes from the public [iptv-org API](https://github.com/iptv-org/api), is stored in a local SQLite database and can be combined with your own custom channels. The app can also generate a `channels.xml` for [iptv-org/epg](https://github.com/iptv-org/epg#usage), so that your custom channel list gets matching program guide data.
 
