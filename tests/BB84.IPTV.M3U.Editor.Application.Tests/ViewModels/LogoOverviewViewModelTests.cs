@@ -8,6 +8,7 @@ using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Queries;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
+using BB84.IPTV.M3U.Editor.Application.Enumerators;
 using BB84.IPTV.M3U.Editor.Application.Events;
 using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.ViewModels;
@@ -29,9 +30,11 @@ public sealed class LogoOverviewViewModelTests : IDisposable
 	private readonly Mock<IPlaylistService> _playlistServiceMock = new();
 	private readonly Mock<IFileDialogService> _fileDialogServiceMock = new();
 	private readonly Mock<IClipboardService> _clipboardServiceMock = new();
+	private readonly Mock<INotificationService> _notificationServiceMock = new();
 	private readonly Mock<IEventService> _eventServiceMock = new();
 	private readonly List<LogoSearchQuery> _queries = [];
 	private readonly LogoOverviewViewModel _sut;
+	private Action<PlaylistSavedEvent> _playlistSaved = default!;
 
 	public LogoOverviewViewModelTests()
 	{
@@ -75,11 +78,15 @@ public sealed class LogoOverviewViewModelTests : IDisposable
 
 		_clipboardServiceMock.Setup(x => x.SetTextAsync(It.IsAny<string?>())).ReturnsAsync(true);
 
+		_eventServiceMock.Setup(x => x.Subscribe(It.IsAny<Action<PlaylistSavedEvent>>()))
+			.Callback((Action<PlaylistSavedEvent> handler) => _playlistSaved = handler);
+
 		_sut = new LogoOverviewViewModel(
 			_logoServiceMock.Object,
 			_playlistServiceMock.Object,
 			_fileDialogServiceMock.Object,
 			_clipboardServiceMock.Object,
+			_notificationServiceMock.Object,
 			_eventServiceMock.Object);
 	}
 
@@ -270,6 +277,43 @@ public sealed class LogoOverviewViewModelTests : IDisposable
 			It.IsAny<CancellationToken>()), Times.Once);
 		Assert.IsFalse(_sut.IsDirty);
 		Assert.IsFalse(_sut.CanSave);
+		_eventServiceMock.Verify(x => x.Publish(It.Is<PlaylistSavedEvent>(e => e.Source == _sut && e.PlaylistId == 1 && e.Name == "Mine" && e.EntryCount == 3)), Times.Once);
+	}
+
+	[TestMethod]
+	public async Task APlaylistSavedElsewhereShouldBeReloadedWhenThereAreNoAssignments()
+	{
+		await _sut.LoadAndReportAsync().ConfigureAwait(false);
+		_playlistServiceMock.Setup(x => x.LoadAsync(1, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(() => new PlaylistModel(new PlaylistModel(), [new EntryModel("New", "http://new")]));
+
+		_playlistSaved(new PlaylistSavedEvent(new object(), 1, "Renamed", 1));
+
+		Assert.HasCount(1, _sut.Entries);
+
+		_sut.Entries[0].Logo = CachedUrl;
+		await _sut.SaveAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		// The name is written as well, so the rename has to survive.
+		_notificationServiceMock.Verify(x => x.ShowQuestionAsync(It.IsAny<string>()), Times.Never);
+		_playlistServiceMock.Verify(x => x.UpdateAsync(1, "Renamed", It.IsAny<IPlaylist>(), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow(NotificationResult.Yes, true)]
+	[DataRow(NotificationResult.No, false)]
+	public async Task SavingOverAPlaylistSavedElsewhereShouldAskFirst(NotificationResult answer, bool saved)
+	{
+		_notificationServiceMock.Setup(x => x.ShowQuestionAsync(It.IsAny<string>())).ReturnsAsync(answer);
+		await _sut.LoadAndReportAsync().ConfigureAwait(false);
+		_sut.Entries[1].Logo = CachedUrl;
+
+		_playlistSaved(new PlaylistSavedEvent(new object(), 1, "Mine", 3));
+		await _sut.SaveAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_notificationServiceMock.Verify(x => x.ShowQuestionAsync(It.IsAny<string>()), Times.Once);
+		_playlistServiceMock.Verify(x => x.UpdateAsync(1, "Mine", It.IsAny<IPlaylist>(), It.IsAny<CancellationToken>()), saved ? Times.Once() : Times.Never());
+		Assert.AreEqual(!saved, _sut.IsDirty);
 	}
 
 	[TestMethod]

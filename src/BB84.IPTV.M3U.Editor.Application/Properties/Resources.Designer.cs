@@ -862,6 +862,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The playlist &apos;{0}&apos; was saved on another screen in the meantime. Do you want to overwrite those changes?.
+        /// </summary>
+        public static string PlaylistOverwriteQuestion {
+            get {
+                return ResourceManager.GetString("PlaylistOverwriteQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Playlist &apos;{0}&apos; saved..
         /// </summary>
         public static string PlaylistSaved {

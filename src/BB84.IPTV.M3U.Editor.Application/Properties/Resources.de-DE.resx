@@ -352,6 +352,9 @@
   <data name="PlaylistOperationFailed" xml:space="preserve">
     <value>Der Vorgang an der Wiedergabeliste ist fehlgeschlagen.</value>
   </data>
+  <data name="PlaylistOverwriteQuestion" xml:space="preserve">
+    <value>Die Wiedergabeliste &apos;{0}&apos; wurde inzwischen auf einer anderen Seite gespeichert. Sollen diese Änderungen überschrieben werden?</value>
+  </data>
   <data name="PlaylistSaved" xml:space="preserve">
     <value>Wiedergabeliste &apos;{0}&apos; gespeichert.</value>
   </data>

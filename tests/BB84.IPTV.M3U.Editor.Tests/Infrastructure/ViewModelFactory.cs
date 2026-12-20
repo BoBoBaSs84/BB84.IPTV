@@ -220,6 +220,7 @@ internal static class ViewModelFactory
 			playlistServiceMock.Object,
 			new Mock<IFileDialogService>().Object,
 			new Mock<IClipboardService>().Object,
+			new Mock<INotificationService>().Object,
 			new Mock<IEventService>().Object);
 	}
 
