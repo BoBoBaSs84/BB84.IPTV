@@ -49,11 +49,13 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 	private readonly IPlaylistService _playlistService;
 	private readonly IFileDialogService _fileDialogService;
 	private readonly IClipboardService _clipboardService;
+	private readonly INotificationService _notificationService;
 	private readonly IEventService _eventService;
 	private IReadOnlyDictionary<string, string> _pathsByUrl = new Dictionary<string, string>();
 	private CancellationTokenSource? _loadTokenSource;
 	private IPlaylist? _playlist;
 	private bool _loading;
+	private bool _savedElsewhere;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="LogoOverviewViewModel"/> class.
@@ -62,18 +64,21 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 	/// <param name="playlistService">The service that loads and saves stored playlists.</param>
 	/// <param name="fileDialogService">The service that shows file dialogs.</param>
 	/// <param name="clipboardService">The service that copies a path to the clipboard.</param>
+	/// <param name="notificationService">The service that asks before a newer version is overwritten.</param>
 	/// <param name="eventService">The service that publishes status and error events.</param>
 	public LogoOverviewViewModel(
 		ILogoService logoService,
 		IPlaylistService playlistService,
 		IFileDialogService fileDialogService,
 		IClipboardService clipboardService,
+		INotificationService notificationService,
 		IEventService eventService)
 	{
 		_logoService = logoService;
 		_playlistService = playlistService;
 		_fileDialogService = fileDialogService;
 		_clipboardService = clipboardService;
+		_notificationService = notificationService;
 		_eventService = eventService;
 		_searchText = string.Empty;
 		_pageNumber = 1;
@@ -85,6 +90,7 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 		PropertyChanged += (s, e) => RaiseCommandStatesChanged();
 		Entries.CollectionChanged += (s, e) => RaiseCommandStatesChanged();
 		Logos.CollectionChanged += (s, e) => RaiseCommandStatesChanged();
+		_eventService.Subscribe<PlaylistSavedEvent>(OnPlaylistSaved);
 	}
 
 	/// <summary>
@@ -376,6 +382,7 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 		SelectedEntry = null;
 		ClearEntries();
 		_playlist = null;
+		_savedElsewhere = false;
 		IsDirty = false;
 
 		if (SelectedPlaylist is not { } playlist)
@@ -484,6 +491,16 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 		if (SelectedPlaylist is not { } playlist || _playlist is null)
 			return;
 
+		if (_savedElsewhere)
+		{
+			NotificationResult result = await _notificationService
+				.ShowQuestionAsync(Resources.PlaylistOverwriteQuestion.FormatMessage(playlist.Name))
+				.ConfigureAwait(true);
+
+			if (result is not NotificationResult.Yes)
+				return;
+		}
+
 		IsBusy = true;
 
 		try
@@ -499,13 +516,40 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 			}
 
 			IsDirty = false;
+			_savedElsewhere = false;
+			playlist.Update(playlist.Name, Entries.Count);
 			StatusMessage = Resources.LogoPlaylistSaved.FormatMessage(playlist.Name);
 			PublishStatus(StatusMessage);
+			_eventService.Publish(new PlaylistSavedEvent(this, playlist.Id, playlist.Name, playlist.EntryCount));
 		}
 		finally
 		{
 			IsBusy = false;
 		}
+	}
+
+	private void OnPlaylistSaved(PlaylistSavedEvent e)
+	{
+		if (!ReferenceEquals(e.Source, this))
+			Invoke(() => ApplySavedElsewhere(e));
+	}
+
+	/// <summary>
+	/// Shows the version another screen saved, unless there are unsaved assignments: they are kept,
+	/// and the next save asks before it overwrites the stored version.
+	/// </summary>
+	private void ApplySavedElsewhere(PlaylistSavedEvent e)
+	{
+		// The name is written with the logos, so an old one would undo a rename.
+		Playlists.FirstOrDefault(playlist => playlist.Id == e.PlaylistId)?.Update(e.Name, e.EntryCount);
+
+		if (SelectedPlaylist?.Id != e.PlaylistId)
+			return;
+
+		_savedElsewhere = true;
+
+		if (!IsDirty)
+			_ = LoadEntriesAndReportAsync();
 	}
 
 	/// <summary>

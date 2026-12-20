@@ -352,6 +352,9 @@
   <data name="PlaylistOperationFailed" xml:space="preserve">
     <value>L&apos;opération sur la playlist a échoué.</value>
   </data>
+  <data name="PlaylistOverwriteQuestion" xml:space="preserve">
+    <value>La playlist &apos;{0}&apos; a été enregistrée entre-temps sur un autre écran. Voulez-vous écraser ces modifications ?</value>
+  </data>
   <data name="PlaylistSaved" xml:space="preserve">
     <value>Playlist &apos;{0}&apos; enregistrée.</value>
   </data>

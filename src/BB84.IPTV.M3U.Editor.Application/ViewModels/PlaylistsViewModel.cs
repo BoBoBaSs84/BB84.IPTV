@@ -43,6 +43,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 	private readonly INotificationService _notificationService;
 	private readonly INavigationService _navigationService;
 	private readonly IEventService _eventService;
+	private bool _savedElsewhere;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="PlaylistsViewModel"/> class.
@@ -65,6 +66,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 
 		// The commands depend on the editor state, the UI only re-queries them when told so.
 		Editor.PropertyChanged += (s, e) => RaiseCommandStatesChanged();
+		_eventService.Subscribe<PlaylistSavedEvent>(OnPlaylistSaved);
 	}
 
 	/// <summary>
@@ -316,10 +318,22 @@ public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 			return false;
 		}
 
+		if (_savedElsewhere)
+		{
+			NotificationResult result = await _notificationService
+				.ShowQuestionAsync(Resources.PlaylistOverwriteQuestion.FormatMessage(item.Name))
+				.ConfigureAwait(true);
+
+			if (result is not NotificationResult.Yes)
+				return false;
+		}
+
 		if (!await Editor.SaveAsync().ConfigureAwait(true))
 			return false;
 
+		_savedElsewhere = false;
 		item.Update(Editor.Name.Trim(), Editor.Entries.Count);
+		_eventService.Publish(new PlaylistSavedEvent(this, item.Id, item.Name, item.EntryCount));
 		PublishStatus(Resources.PlaylistSaved.FormatMessage(item.Name));
 		return true;
 	}
@@ -329,12 +343,45 @@ public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 		if (await Editor.LoadAsync(item.Id, item.Name).ConfigureAwait(true))
 		{
 			CurrentPlaylist = item;
+			_savedElsewhere = false;
 			return;
 		}
 
 		// Deleted elsewhere in the meantime.
 		Playlists.Remove(item);
 		CurrentPlaylist = null;
+	}
+
+	private void OnPlaylistSaved(PlaylistSavedEvent e)
+	{
+		if (!ReferenceEquals(e.Source, this))
+			Invoke(() => _ = ApplySavedElsewhereAsync(e));
+	}
+
+	/// <summary>
+	/// Shows the version another screen saved, unless there are unsaved changes: they are kept, and
+	/// the next save asks before it overwrites the stored version.
+	/// </summary>
+	private async Task ApplySavedElsewhereAsync(PlaylistSavedEvent e)
+	{
+		Playlists.FirstOrDefault(playlist => playlist.Id == e.PlaylistId)?.Update(e.Name, e.EntryCount);
+
+		if (CurrentPlaylist is not { } item || item.Id != e.PlaylistId)
+			return;
+
+		_savedElsewhere = true;
+
+		if (Editor.IsDirty)
+			return;
+
+		try
+		{
+			await OpenCoreAsync(item).ConfigureAwait(true);
+		}
+		catch (Exception exception)
+		{
+			OnError(exception);
+		}
 	}
 
 	[ActionCommand(CanExecute = nameof(CanPreviousPage), ExceptionHandler = nameof(OnError))]

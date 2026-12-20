@@ -352,6 +352,9 @@
   <data name="PlaylistOperationFailed" xml:space="preserve">
     <value>La operación con la lista de reproducción ha fallado.</value>
   </data>
+  <data name="PlaylistOverwriteQuestion" xml:space="preserve">
+    <value>La lista de reproducción &apos;{0}&apos; se ha guardado entretanto en otra pantalla. ¿Desea sobrescribir esos cambios?</value>
+  </data>
   <data name="PlaylistSaved" xml:space="preserve">
     <value>Lista de reproducción &apos;{0}&apos; guardada.</value>
   </data>

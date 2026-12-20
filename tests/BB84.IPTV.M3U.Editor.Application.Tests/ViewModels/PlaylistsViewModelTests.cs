@@ -28,6 +28,7 @@ public sealed class PlaylistsViewModelTests
 	private readonly Mock<INotificationService> _notificationServiceMock = new();
 	private readonly Mock<IEventService> _eventServiceMock = new();
 	private readonly PlaylistsViewModel _sut;
+	private Action<PlaylistSavedEvent> _playlistSaved = default!;
 
 	/// <summary>
 	/// The stored playlists the service mock reads, writes and pages over.
@@ -36,6 +37,9 @@ public sealed class PlaylistsViewModelTests
 
 	public PlaylistsViewModelTests()
 	{
+		_eventServiceMock.Setup(x => x.Subscribe(It.IsAny<Action<PlaylistSavedEvent>>()))
+			.Callback((Action<PlaylistSavedEvent> handler) => _playlistSaved = handler);
+
 		PlaylistViewModel editor = new(_playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, _eventServiceMock.Object);
 		_sut = new PlaylistsViewModel(_playlistServiceMock.Object, _fileDialogServiceMock.Object, _notificationServiceMock.Object, new Mock<INavigationService>().Object, _eventServiceMock.Object, editor);
 
@@ -201,6 +205,66 @@ public sealed class PlaylistsViewModelTests
 
 		Assert.IsFalse(_sut.SaveCommand.CanExecute());
 	}
+
+	[TestMethod]
+	public async Task APlaylistSavedElsewhereShouldBeReloadedWhenThereAreNoChanges()
+	{
+		await _sut.LoadPlaylistsAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		await _sut.OpenAsync(_sut.Playlists[0]).ConfigureAwait(false);
+		SetupStoredLogo();
+
+		_playlistSaved(new PlaylistSavedEvent(new object(), 1, "First", 1));
+
+		Assert.AreEqual("http://logo", _sut.Editor.Entries[0].Metadata.TvgLogo);
+
+		_sut.Editor.Name = "First changed";
+		await _sut.SaveCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		// The reloaded version is the stored one, so there is nothing to ask.
+		_notificationServiceMock.Verify(x => x.ShowQuestionAsync(It.IsAny<string>()), Times.Never);
+		_playlistServiceMock.Verify(x => x.UpdateAsync(1, "First changed", It.Is<IPlaylist>(playlist => playlist.Entries.Single().Metadata.TvgLogo == "http://logo"), It.IsAny<CancellationToken>()), Times.Once);
+		_eventServiceMock.Verify(x => x.Publish(It.Is<PlaylistSavedEvent>(e => e.Source == _sut && e.PlaylistId == 1 && e.Name == "First changed")), Times.Once);
+	}
+
+	[TestMethod]
+	[DataRow(NotificationResult.Yes, true)]
+	[DataRow(NotificationResult.No, false)]
+	[DataRow(NotificationResult.None, false)]
+	public async Task SavingOverAPlaylistSavedElsewhereShouldAskFirst(NotificationResult answer, bool saved)
+	{
+		await OpenFirstWithChangesAsync(answer).ConfigureAwait(false);
+
+		_playlistSaved(new PlaylistSavedEvent(new object(), 1, "First", 1));
+
+		Assert.AreEqual("First changed", _sut.Editor.Name);
+
+		await _sut.SaveCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_notificationServiceMock.Verify(x => x.ShowQuestionAsync(It.IsAny<string>()), Times.Once);
+		_playlistServiceMock.Verify(x => x.UpdateAsync(1, "First changed", It.IsAny<IPlaylist>(), It.IsAny<CancellationToken>()), saved ? Times.Once() : Times.Never());
+		Assert.AreEqual(!saved, _sut.Editor.IsDirty);
+	}
+
+	[TestMethod]
+	public async Task AnotherPlaylistOrAnOwnSaveShouldNotAskBeforeSaving()
+	{
+		await OpenFirstWithChangesAsync(NotificationResult.No).ConfigureAwait(false);
+
+		_playlistSaved(new PlaylistSavedEvent(new object(), 2, "Second", 3));
+		_playlistSaved(new PlaylistSavedEvent(_sut, 1, "First", 1));
+		await _sut.SaveCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.AreEqual(3, _sut.Playlists[1].EntryCount);
+		Assert.IsFalse(_sut.Editor.IsDirty);
+		_notificationServiceMock.Verify(x => x.ShowQuestionAsync(It.IsAny<string>()), Times.Never);
+	}
+
+	/// <summary>
+	/// Lets the stored playlist carry a logo, as if the logo screen had saved it.
+	/// </summary>
+	private void SetupStoredLogo()
+		=> _playlistServiceMock.Setup(x => x.LoadAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(() => new PlaylistModel(new PlaylistModel(), [new EntryModel("Entry", "http://entry", metadata: new MetadataModel { TvgLogo = "http://logo" })]));
 
 	private async Task OpenFirstWithChangesAsync(NotificationResult answer)
 	{
