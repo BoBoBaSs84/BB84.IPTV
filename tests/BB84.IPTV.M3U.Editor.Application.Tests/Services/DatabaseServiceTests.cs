@@ -8,7 +8,7 @@ using BB84.EntityFrameworkCore.Repositories.Abstractions;
 using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Providers;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories.Base;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.Services;
@@ -54,21 +54,21 @@ public sealed partial class DatabaseServiceTests
 		_dateTimeProviderMock.SetupGet(x => x.UtcNow).Returns(new DateTime(2026, 10, 3, 8, 0, 0, DateTimeKind.Utc));
 		_providerServiceMock.SetupGet(x => x.DateTime).Returns(_dateTimeProviderMock.Object);
 
-		Mock<ICatalogSyncRepository> catalogSyncRepositoryMock = new();
+		Mock<IRepositoryBase<CatalogSyncEntity>> catalogSyncRepositoryMock = new();
 		catalogSyncRepositoryMock
 			.Setup(x => x.GetListAsync(It.IsAny<Query<CatalogSyncEntity>>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync([]);
 		_repositoryServiceMock.Setup(x => x.CatalogSyncs).Returns(catalogSyncRepositoryMock.Object);
-		_repositoryServiceMock.Setup(x => x.Channels).Returns(new Mock<IChannelRepository>().Object);
-		_repositoryServiceMock.Setup(x => x.Categories).Returns(new Mock<ICategoryRepository>().Object);
-		_repositoryServiceMock.Setup(x => x.Countries).Returns(new Mock<ICountryRepository>().Object);
-		_repositoryServiceMock.Setup(x => x.Languages).Returns(new Mock<ILanguageRepository>().Object);
-		_repositoryServiceMock.Setup(x => x.Feeds).Returns(new Mock<IFeedRepository>().Object);
-		_repositoryServiceMock.Setup(x => x.Guides).Returns(new Mock<IGuideRepository>().Object);
-		Mock<ILogoRepository> logoRepositoryMock = new();
+		_repositoryServiceMock.Setup(x => x.Channels).Returns(new Mock<IRepositoryBase<ChannelEntity>>().Object);
+		_repositoryServiceMock.Setup(x => x.Categories).Returns(new Mock<IRepositoryBase<CategoryEntity>>().Object);
+		_repositoryServiceMock.Setup(x => x.Countries).Returns(new Mock<IRepositoryBase<CountryEntity>>().Object);
+		_repositoryServiceMock.Setup(x => x.Languages).Returns(new Mock<IRepositoryBase<LanguageEntity>>().Object);
+		_repositoryServiceMock.Setup(x => x.Feeds).Returns(new Mock<IRepositoryBase<FeedEntity>>().Object);
+		_repositoryServiceMock.Setup(x => x.Guides).Returns(new Mock<IRepositoryBase<GuideEntity>>().Object);
+		Mock<IRepositoryBase<LogoEntity>> logoRepositoryMock = new();
 		logoRepositoryMock.Setup(x => x.GetListAsync(It.IsAny<Query<LogoEntity>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
 		_repositoryServiceMock.Setup(x => x.Logos).Returns(logoRepositoryMock.Object);
-		_repositoryServiceMock.Setup(x => x.Streams).Returns(new Mock<IStreamRepository>().Object);
+		_repositoryServiceMock.Setup(x => x.Streams).Returns(new Mock<IRepositoryBase<StreamEntity>>().Object);
 		_repositoryServiceMock.Setup(x => x.CommitChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(0);
 
 		_webServiceMock.Setup(x => x.GetCategoriesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<CategoryResponse>());

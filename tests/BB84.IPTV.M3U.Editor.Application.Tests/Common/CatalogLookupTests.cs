@@ -6,7 +6,7 @@
 using System.Linq.Expressions;
 
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories.Base;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Common;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
@@ -19,7 +19,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Tests.Common;
 [TestClass]
 public sealed class CatalogLookupTests
 {
-	private readonly Mock<IChannelRepository> _channelRepositoryMock = new();
+	private readonly Mock<IRepositoryBase<ChannelEntity>> _channelRepositoryMock = new();
 	private readonly Mock<IRepositoryService> _repositoryServiceMock = new();
 	private readonly List<ChannelEntity> _channels = [];
 	private readonly List<Query<ChannelEntity>> _queries = [];

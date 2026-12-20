@@ -7,7 +7,7 @@ using System.Linq.Expressions;
 
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
-using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Persistence.Repositories.Base;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.Services;
@@ -27,8 +27,8 @@ namespace BB84.IPTV.M3U.Editor.Application.Tests.Services;
 [TestClass]
 public sealed partial class GuideServiceTests
 {
-	private readonly Mock<IGuideRepository> _guideRepositoryMock = new();
-	private readonly Mock<IChannelRepository> _channelRepositoryMock = new();
+	private readonly Mock<IRepositoryBase<GuideEntity>> _guideRepositoryMock = new();
+	private readonly Mock<IRepositoryBase<ChannelEntity>> _channelRepositoryMock = new();
 	private readonly List<GuideEntity> _guides = [];
 	private readonly List<ChannelEntity> _channels = [];
 
