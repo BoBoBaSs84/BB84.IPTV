@@ -328,5 +328,18 @@ public sealed class LogoOverviewViewModelTests : IDisposable
 		Assert.IsFalse(_sut.IsBusy);
 	}
 
+	[TestMethod]
+	public async Task LoadAndReportAsyncShouldKeepUnsavedAssignments()
+	{
+		await _sut.LoadAndReportAsync().ConfigureAwait(false);
+		_sut.Entries[1].Logo = CachedUrl;
+
+		await _sut.LoadAndReportAsync().ConfigureAwait(false);
+
+		Assert.AreEqual(CachedUrl, _sut.Entries[1].Logo);
+		Assert.IsTrue(_sut.IsDirty);
+		_playlistServiceMock.Verify(x => x.LoadAsync(1, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
 	public TestContext TestContext { get; set; }
 }

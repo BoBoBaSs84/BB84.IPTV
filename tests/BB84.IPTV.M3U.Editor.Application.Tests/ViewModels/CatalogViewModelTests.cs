@@ -328,5 +328,38 @@ public sealed class CatalogViewModelTests
 		LogoUrl = "https://logo.example/ard.png"
 	};
 
+	[TestMethod]
+	public async Task LoadAsyncShouldKeepANewCustomChannel()
+	{
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		_sut.NewCustomChannelCommand.Execute();
+		CustomChannelViewModel channel = _sut.SelectedCustomChannel!;
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.HasCount(2, _sut.CustomChannels);
+		Assert.AreSame(channel, _sut.SelectedCustomChannel);
+	}
+
+	[TestMethod]
+	public async Task LoadAsyncShouldKeepAnEditedCustomChannelUntilItIsSaved()
+	{
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		CustomChannelViewModel channel = _sut.SelectedCustomChannel!;
+		channel.GroupTitle = "Garden";
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.IsTrue(channel.IsDirty);
+		Assert.AreSame(channel, _sut.SelectedCustomChannel);
+
+		await _sut.SaveCustomChannelCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		Assert.IsFalse(channel.IsDirty);
+
+		// Nothing is unsaved any more, so the stored channels are read again.
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		Assert.AreNotSame(channel, _sut.SelectedCustomChannel);
+	}
+
 	public TestContext TestContext { get; set; }
 }

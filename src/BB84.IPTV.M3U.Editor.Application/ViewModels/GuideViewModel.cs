@@ -176,6 +176,11 @@ public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 	public partial bool IsBusy { get; private set; }
 
 	/// <summary>
+	/// Indicates whether a mapping was edited that is not saved yet.
+	/// </summary>
+	public partial bool IsDirty { get; private set; }
+
+	/// <summary>
 	/// Gets what the screen is doing, e.g. how many entries can be grabbed.
 	/// </summary>
 	public partial string StatusMessage { get; private set; }
@@ -264,12 +269,17 @@ public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Loads like <see cref="LoadAsync"/> and reports a failure instead of throwing.
 	/// </summary>
+	/// <remarks>
+	/// Runs whenever the screen is shown, so unsaved mappings are kept instead of loaded over.
+	/// </remarks>
 	/// <returns>A task that represents the asynchronous operation.</returns>
 	public async Task LoadAndReportAsync()
 	{
 		try
 		{
-			await LoadAsync().ConfigureAwait(true);
+			if (!IsDirty)
+				await LoadAsync().ConfigureAwait(true);
+
 			await LoadSitesAsync().ConfigureAwait(true);
 		}
 		catch (Exception exception)
@@ -286,6 +296,7 @@ public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 	public async Task LoadMappingsAsync(CancellationToken cancellationToken = default)
 	{
 		Mappings.Clear();
+		IsDirty = false;
 
 		if (SelectedPlaylist is not { } playlist)
 		{
@@ -343,6 +354,7 @@ public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 				.SaveMappingsAsync(playlist.Id, Mappings.Select(mapping => mapping.ToResponse()))
 				.ConfigureAwait(true);
 
+			IsDirty = false;
 			StatusMessage = Resources.GuideMappingsSaved.FormatMessage(saved);
 			PublishStatus(StatusMessage);
 		}
@@ -557,6 +569,8 @@ public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 
 	private void OnMappingPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
 	{
+		IsDirty = true;
+
 		if (e.PropertyName is nameof(GuideMappingViewModel.IsComplete))
 			RaiseCountsChanged();
 	}
