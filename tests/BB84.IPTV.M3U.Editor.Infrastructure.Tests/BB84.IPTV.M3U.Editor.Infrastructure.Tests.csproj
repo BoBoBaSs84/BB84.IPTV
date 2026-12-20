@@ -6,6 +6,9 @@
     <ProjectReference Include="..\..\src\BB84.IPTV.M3U.Editor.Infrastructure\BB84.IPTV.M3U.Editor.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\BB84.IPTV.M3U.Editor.Application.Tests\Common\LoggerMockExtensions.cs" Link="Common\LoggerMockExtensions.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Update="Properties\Resources.Designer.cs">
       <DesignTime>True</DesignTime>
       <AutoGen>True</AutoGen>
