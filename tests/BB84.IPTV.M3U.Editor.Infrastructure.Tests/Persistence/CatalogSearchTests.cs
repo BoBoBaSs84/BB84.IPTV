@@ -145,6 +145,37 @@ public sealed class CatalogSearchTests
 	}
 
 	[TestMethod]
+	public async Task SearchAsyncShouldPageTheChannelsWithStream()
+	{
+		await _database.WithRepositoryAsync(async repository =>
+		{
+			await repository.Channels
+				.CreateAsync([.. Enumerable.Range(0, 240).Select(i => CreateChannel($"Paged{i:D3}.de", $"Paged {i:D3}", "DE", []))])
+				.ConfigureAwait(false);
+
+			// Only every second channel has a stream, and a stream can belong to no channel.
+			await repository.Streams
+				.CreateAsync(
+				[
+					new StreamEntity { Title = "Unassigned", Url = "https://example.com/unassigned.m3u8" },
+					.. Enumerable.Range(0, 120).Select(i => new StreamEntity { Channel = $"Paged{i * 2:D3}.de", Title = "Paged", Url = $"https://example.com/{i * 2:D3}.m3u8" })
+				])
+				.ConfigureAwait(false);
+
+			_ = await repository.CommitChangesAsync().ConfigureAwait(false);
+		}).ConfigureAwait(false);
+
+		IPagedList<CatalogChannelResponse> secondPage = await _sut
+			.SearchAsync(new CatalogSearchQuery { SearchText = "Paged", PageNumber = 2, PageSize = 100 }, TestContext.CancellationToken)
+			.ConfigureAwait(false);
+
+		Assert.HasCount(20, secondPage);
+		Assert.AreEqual(120, secondPage.MetaData.TotalCount);
+		Assert.AreEqual("Paged200.de", secondPage[0].Channel);
+		Assert.AreEqual("https://example.com/200.m3u8", secondPage[0].StreamUrl);
+	}
+
+	[TestMethod]
 	public async Task GetFiltersAsyncShouldReturnTheImportedValues()
 	{
 		CatalogFilterResponse filters = await _sut
