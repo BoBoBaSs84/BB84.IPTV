@@ -308,6 +308,9 @@ public sealed partial class CatalogViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Loads the filter values and the stored custom channels, the filter values only once.
 	/// </summary>
+	/// <remarks>
+	/// Runs whenever the screen is shown, so unsaved custom channels are kept instead of loaded over.
+	/// </remarks>
 	/// <param name="cancellationToken">The cancellation token.</param>
 	/// <returns>A task that represents the asynchronous operation.</returns>
 	public async Task LoadAsync(CancellationToken cancellationToken = default)
@@ -330,7 +333,8 @@ public sealed partial class CatalogViewModel : ViewModelBase, INavigateable
 				_filtersLoaded = Countries.Count > 0 || Languages.Count > 0 || Categories.Count > 0;
 			}
 
-			await LoadCustomChannelsAsync(cancellationToken).ConfigureAwait(true);
+			if (!CustomChannels.Any(channel => channel.IsDirty))
+				await LoadCustomChannelsAsync(cancellationToken).ConfigureAwait(true);
 		}
 		finally
 		{
@@ -468,6 +472,10 @@ public sealed partial class CatalogViewModel : ViewModelBase, INavigateable
 				CustomChannels.Remove(channel);
 				SelectedCustomChannel = null;
 				return;
+			}
+			else
+			{
+				channel.MarkStored(channel.Id);
 			}
 
 			PublishStatus(Resources.CustomChannelSaved.FormatMessage(channel.Name));

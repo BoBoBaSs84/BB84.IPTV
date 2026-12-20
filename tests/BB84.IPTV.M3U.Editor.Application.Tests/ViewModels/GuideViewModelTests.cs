@@ -295,5 +295,36 @@ public sealed class GuideViewModelTests
 		Assert.IsFalse(_sut.IsBusy);
 	}
 
+	[TestMethod]
+	public async Task LoadAndReportAsyncShouldKeepUnsavedMappingsUntilTheyAreSaved()
+	{
+		await _sut.LoadAndReportAsync().ConfigureAwait(false);
+		Assert.IsFalse(_sut.IsDirty);
+
+		_sut.Mappings[1].DisplayName = "Camera";
+		await _sut.LoadAndReportAsync().ConfigureAwait(false);
+
+		Assert.IsTrue(_sut.IsDirty);
+		Assert.AreEqual("Camera", _sut.Mappings[1].DisplayName);
+
+		await _sut.SaveCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		Assert.IsFalse(_sut.IsDirty);
+
+		// Nothing is unsaved any more, so the stored mappings are read again.
+		await _sut.LoadAndReportAsync().ConfigureAwait(false);
+		Assert.IsNull(_sut.Mappings[1].DisplayName);
+	}
+
+	[TestMethod]
+	public async Task SelectingAnotherPlaylistShouldStartWithoutUnsavedMappings()
+	{
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		_sut.Mappings[1].Site = "camera.example";
+
+		_sut.SelectedPlaylist = _sut.Playlists[1];
+
+		Assert.IsFalse(_sut.IsDirty);
+	}
+
 	public TestContext TestContext { get; set; }
 }

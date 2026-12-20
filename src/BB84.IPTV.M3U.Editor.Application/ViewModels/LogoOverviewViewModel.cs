@@ -319,16 +319,22 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 	/// <summary>
 	/// Loads the playlists and the first page of logos, and reports a failure instead of throwing.
 	/// </summary>
+	/// <remarks>
+	/// Runs whenever the screen is shown, so unsaved assignments are kept instead of loaded over.
+	/// </remarks>
 	/// <returns>A task that represents the asynchronous operation.</returns>
 	public async Task LoadAndReportAsync()
 	{
 		try
 		{
-			await LoadWhileSuppressingAsync(async () =>
+			if (!IsDirty)
 			{
-				await LoadPlaylistsAsync().ConfigureAwait(true);
-				await LoadEntriesAsync().ConfigureAwait(true);
-			}).ConfigureAwait(true);
+				await LoadWhileSuppressingAsync(async () =>
+				{
+					await LoadPlaylistsAsync().ConfigureAwait(true);
+					await LoadEntriesAsync().ConfigureAwait(true);
+				}).ConfigureAwait(true);
+			}
 
 			await LoadLogosAsync(1).ConfigureAwait(true);
 		}

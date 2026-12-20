@@ -15,7 +15,8 @@ namespace BB84.IPTV.M3U.Editor.Controls;
 /// </summary>
 /// <remarks>
 /// The playlists and the first page of logos are loaded whenever the control is shown, so a catalog
-/// imported elsewhere is picked up. The load cannot be awaited here, so it reports a failure itself.
+/// imported elsewhere is picked up; unsaved assignments are kept. The load cannot be awaited here,
+/// so it reports a failure itself.
 /// </remarks>
 public partial class LogoOverviewControl : UserControl
 {

@@ -15,6 +15,7 @@ namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
 [GenerateNotifications(fields: false)]
 public sealed partial class CustomChannelViewModel : ViewModelBase
 {
+	private (string Name, string Url, string? GroupTitle, string? TvgId, string? TvgLogo) _stored;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="CustomChannelViewModel"/> class.
@@ -30,6 +31,7 @@ public sealed partial class CustomChannelViewModel : ViewModelBase
 		_groupTitle = channel.GroupTitle;
 		_tvgId = channel.TvgId;
 		_tvgLogo = channel.TvgLogo;
+		_stored = Values;
 	}
 
 	/// <summary>
@@ -54,6 +56,15 @@ public sealed partial class CustomChannelViewModel : ViewModelBase
 	/// </summary>
 	public bool IsNew
 		=> Id is 0;
+
+	/// <summary>
+	/// Indicates whether the channel holds something that is not stored yet.
+	/// </summary>
+	public bool IsDirty
+		=> IsNew || Values != _stored;
+
+	private (string Name, string Url, string? GroupTitle, string? TvgId, string? TvgLogo) Values
+		=> (Name, Url, GroupTitle, TvgId, TvgLogo);
 
 	/// <summary>
 	/// Gets or sets the name of the channel.
@@ -103,12 +114,13 @@ public sealed partial class CustomChannelViewModel : ViewModelBase
 	};
 
 	/// <summary>
-	/// Takes over the identifier the channel got when it was stored the first time.
+	/// Takes over the identifier the channel is stored under, its values count as stored from now on.
 	/// </summary>
 	/// <param name="id">The identifier of the stored custom channel.</param>
 	public void MarkStored(int id)
 	{
 		Id = id;
+		_stored = Values;
 		RaisePropertyChanged(nameof(Id));
 		RaisePropertyChanged(nameof(IsNew));
 	}
