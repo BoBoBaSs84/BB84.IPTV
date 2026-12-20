@@ -6,9 +6,9 @@
 using System.Net;
 using System.Text;
 
+using BB84.IPTV.M3U.Editor.Application.Tests.Common;
 using BB84.IPTV.M3U.Editor.Infrastructure.Common;
 using BB84.IPTV.M3U.Editor.Infrastructure.Services;
-using BB84.IPTV.M3U.Editor.Infrastructure.Tests.Common;
 
 using Microsoft.Extensions.Logging;
 
