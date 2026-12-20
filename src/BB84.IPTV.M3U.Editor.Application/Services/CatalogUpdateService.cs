@@ -87,8 +87,8 @@ internal sealed class CatalogUpdateService(
 	}
 
 	/// <summary>
-	/// Gets how many days ago the catalog was read, counted from the list that was read last of
-	/// all, or <see langword="null"/> if a list was never read.
+	/// Gets how many days ago the catalog was read, counted from the list that was read longest
+	/// ago, or <see langword="null"/> if a list was never read.
 	/// </summary>
 	private static int? GetAgeInDays(IReadOnlyList<CatalogStatusResponse> statuses, DateTime now)
 	{
