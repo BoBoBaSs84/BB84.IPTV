@@ -1191,4 +1191,31 @@
   <data name="ToolTip.Logo.CachedFile" xml:space="preserve">
     <value>El archivo descargado que representa el logotipo de la entrada. Está vacío mientras el logotipo no se haya descargado.</value>
   </data>
+  <data name="PlaylistControl.BulkEditGroupBox.Header" xml:space="preserve">
+    <value>Entradas seleccionadas</value>
+  </data>
+  <data name="PlaylistControl.BulkEditHint.Text" xml:space="preserve">
+    <value>Solo los campos modificados se escriben en todas las entradas seleccionadas. Un campo vaciado borra el valor.</value>
+  </data>
+  <data name="PlaylistControl.AttributeNameTextBlock.Text" xml:space="preserve">
+    <value>Atributo</value>
+  </data>
+  <data name="PlaylistControl.AttributeValueTextBlock.Text" xml:space="preserve">
+    <value>Valor</value>
+  </data>
+  <data name="ToolTip.Bulk.Attribute" xml:space="preserve">
+    <value>Un atributo #EXTINF adicional, p. ej. catchup, que se establece en todas las entradas seleccionadas. Un valor vacío lo quita.</value>
+  </data>
+  <data name="PlaylistControl.BulkApplyButton.Content" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="PlaylistControl.BulkApplyButton.ToolTip" xml:space="preserve">
+    <value>Escribir los campos modificados en todas las entradas seleccionadas</value>
+  </data>
+  <data name="PlaylistControl.MoveToButton.Content" xml:space="preserve">
+    <value>Mover a</value>
+  </data>
+  <data name="PlaylistControl.MoveToButton.ToolTip" xml:space="preserve">
+    <value>Mover las entradas seleccionadas como bloque a la posición (1 = primera); desactivado mientras la tabla está ordenada</value>
+  </data>
 </root>

@@ -7,6 +7,7 @@ using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
+using BB84.IPTV.M3U.Editor.Application.Enumerators;
 using BB84.IPTV.M3U.Editor.Application.Events;
 using BB84.IPTV.M3U.Editor.Application.ViewModels;
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
@@ -25,6 +26,7 @@ public sealed class PlaylistViewModelTests
 	private readonly Mock<IFileDialogService> _fileDialogServiceMock = new();
 	private readonly Mock<IClipboardService> _clipboardServiceMock = new();
 	private readonly Mock<IEventService> _eventServiceMock = new();
+	private readonly Mock<INotificationService> _notificationServiceMock = new();
 	private readonly PlaylistViewModel _sut;
 
 	public PlaylistViewModelTests()
@@ -34,7 +36,8 @@ public sealed class PlaylistViewModelTests
 			_logoServiceMock.Object,
 			_fileDialogServiceMock.Object,
 			_clipboardServiceMock.Object,
-			_eventServiceMock.Object);
+			_eventServiceMock.Object,
+			_notificationServiceMock.Object);
 
 	[TestMethod]
 	public async Task LoadAsyncShouldOpenThePlaylistWithoutMarkingItDirty()
@@ -129,12 +132,12 @@ public sealed class PlaylistViewModelTests
 	}
 
 	[TestMethod]
-	public async Task MoveSelectedEntryShouldMoveEntryAndMarkDirty()
+	public async Task MoveSelectedEntriesShouldMoveEntryAndMarkDirty()
 	{
 		await LoadAsync(new EntryModel("First", "http://first"), new EntryModel("Second", "http://second")).ConfigureAwait(false);
 		IEntry first = _sut.Entries[0];
 
-		_sut.MoveSelectedEntry(1);
+		_sut.MoveSelectedEntries(1);
 
 		Assert.AreSame(first, _sut.Entries[1]);
 		Assert.AreSame(first, _sut.SelectedEntry);
@@ -142,19 +145,19 @@ public sealed class PlaylistViewModelTests
 	}
 
 	[TestMethod]
-	public async Task MoveSelectedEntryShouldDoNothingWhileTheViewIsSorted()
+	public async Task MoveSelectedEntriesShouldDoNothingWhileTheViewIsSorted()
 	{
 		await LoadAsync(new EntryModel("First", "http://first"), new EntryModel("Second", "http://second")).ConfigureAwait(false);
 		IEntry first = _sut.Entries[0];
 		_sut.IsSorted = true;
 
-		_sut.MoveSelectedEntry(1);
+		_sut.MoveSelectedEntries(1);
 
 		Assert.IsFalse(_sut.CanReorderEntries);
 		Assert.AreSame(first, _sut.Entries[0]);
 
 		_sut.IsSorted = false;
-		_sut.MoveSelectedEntry(1);
+		_sut.MoveSelectedEntries(1);
 
 		Assert.IsTrue(_sut.CanReorderEntries);
 		Assert.AreSame(first, _sut.Entries[1]);
@@ -286,6 +289,137 @@ public sealed class PlaylistViewModelTests
 		_clipboardServiceMock.Verify(x => x.SetTextAsync("/logos/ard.png"), Times.Once);
 		_clipboardServiceMock.Verify(x => x.SetTextAsync("https://logo.example/zdf.png"), Times.Once,
 			"A logo that is not cached is copied as it is.");
+	}
+
+	[TestMethod]
+	public async Task SelectEntriesShouldShowSharedValuesAndPlaceholdersForDifferentOnes()
+	{
+		await LoadAsync(
+			new EntryModel("A", "http://a", metadata: new MetadataModel { TvgId = "a", GroupTitle = "News" }),
+			new EntryModel("B", "http://b", metadata: new MetadataModel { TvgId = "b", GroupTitle = "News" })).ConfigureAwait(false);
+
+		SelectAll();
+
+		Assert.IsTrue(_sut.IsMultiSelection);
+		Assert.IsFalse(_sut.SelectedEntryVisible);
+		Assert.AreEqual("News", _sut.BulkGroupTitle.Value);
+		Assert.IsNull(_sut.BulkGroupTitle.Placeholder);
+		Assert.IsNull(_sut.BulkTvgId.Value);
+		Assert.IsNotNull(_sut.BulkTvgId.Placeholder);
+	}
+
+	[TestMethod]
+	public async Task ApplyBulkEditShouldWriteOnlyTouchedFieldsAndKeepOtherAttributes()
+	{
+		await LoadAsync(
+			new EntryModel("A", "http://a", metadata: new MetadataModel { TvgId = "a", TvgName = "A", GroupTitle = "News" }),
+			new EntryModel("B", "http://b", metadata: new MetadataModel { TvgId = "b", TvgName = "B", GroupTitle = "Misc" }),
+			new EntryModel("C", "http://c", metadata: new MetadataModel { TvgId = "c", GroupTitle = "News", AdditionalAttributes = "catchup=\"append\" tvg-country=\"DE\"" })).ConfigureAwait(false);
+		SelectAll();
+
+		_sut.BulkGroupTitle.Value = "Nachrichten";
+		_sut.BulkTvgName.Value = string.Empty;
+		_sut.BulkAttributeName = "catchup";
+		_sut.BulkAttributeValue = "default";
+		_sut.ApplyBulkEdit();
+
+		Assert.IsTrue(_sut.Entries.All(entry => entry.Metadata.GroupTitle == "Nachrichten"));
+		Assert.IsTrue(_sut.Entries.All(entry => entry.Metadata.TvgName is null), "A touched, emptied field clears the value.");
+		CollectionAssert.AreEqual((string[])["a", "b", "c"], _sut.Entries.Select(entry => entry.Metadata.TvgId).ToArray());
+		Assert.AreEqual("catchup=\"default\"", _sut.Entries[0].Metadata.AdditionalAttributes);
+		Assert.AreEqual("catchup=\"default\" tvg-country=\"DE\"", _sut.Entries[2].Metadata.AdditionalAttributes);
+		Assert.IsTrue(_sut.IsDirty);
+	}
+
+	[TestMethod]
+	public async Task ApplyBulkEditWithEmptyAttributeValueShouldRemoveTheAttribute()
+	{
+		await LoadAsync(
+			new EntryModel("A", "http://a", metadata: new MetadataModel { AdditionalAttributes = "catchup=\"append\"" }),
+			new EntryModel("B", "http://b", metadata: new MetadataModel { AdditionalAttributes = "tvg-country=\"DE\" catchup=\"append\"" })).ConfigureAwait(false);
+		SelectAll();
+
+		_sut.BulkAttributeName = "catchup";
+		_sut.ApplyBulkEdit();
+
+		Assert.IsNull(_sut.Entries[0].Metadata.AdditionalAttributes);
+		Assert.AreEqual("tvg-country=\"DE\"", _sut.Entries[1].Metadata.AdditionalAttributes);
+	}
+
+	[TestMethod]
+	public async Task ApplyBulkEditWithAnInvalidAttributeNameShouldReportItAndWriteNothing()
+	{
+		await LoadAsync(new EntryModel("A", "http://a"), new EntryModel("B", "http://b")).ConfigureAwait(false);
+		SelectAll();
+
+		_sut.BulkTvgId.Value = "same.de";
+		_sut.BulkAttributeName = "group-title";
+		_sut.ApplyBulkEdit();
+
+		_eventServiceMock.Verify(x => x.Publish(It.IsAny<ErrorOccuredEvent>()), Times.Once);
+		Assert.IsNull(_sut.Entries[0].Metadata.TvgId);
+		Assert.IsNull(_sut.Entries[1].Metadata.TvgId);
+	}
+
+	[TestMethod]
+	public async Task ApplyBulkEditWithAnEmptiedTitleShouldKeepTheTitles()
+	{
+		await LoadAsync(new EntryModel("A", "http://a"), new EntryModel("B", "http://b")).ConfigureAwait(false);
+		SelectAll();
+
+		_sut.BulkTitle.Value = "x";
+		_sut.BulkTitle.Value = string.Empty;
+		_sut.ApplyBulkEdit();
+
+		Assert.AreEqual("A", _sut.Entries[0].Title);
+		Assert.AreEqual("B", _sut.Entries[1].Title);
+	}
+
+	[TestMethod]
+	public async Task MoveSelectedEntriesShouldMoveTheSelectionAsOneBlock()
+	{
+		await LoadAsync(
+			new EntryModel("A", "http://a"), new EntryModel("B", "http://b"), new EntryModel("C", "http://c"),
+			new EntryModel("D", "http://d"), new EntryModel("E", "http://e")).ConfigureAwait(false);
+		Select(1, 3);
+
+		_sut.MoveSelectedEntries(-1);
+
+		CollectionAssert.AreEqual((string[])["B", "D", "A", "C", "E"], _sut.Entries.Select(entry => entry.Title).ToArray());
+		CollectionAssert.AreEqual((string[])["B", "D"], _sut.SelectedEntries.Select(entry => entry.Title).ToArray());
+
+		_sut.MoveTargetPosition = 99;
+		_sut.MoveSelectedEntriesToTarget();
+
+		CollectionAssert.AreEqual((string[])["A", "C", "E", "B", "D"], _sut.Entries.Select(entry => entry.Title).ToArray());
+	}
+
+	[TestMethod]
+	public async Task RemoveSelectedEntriesAsyncShouldRemoveAllAfterOneConfirmation()
+	{
+		await LoadAsync(new EntryModel("A", "http://a"), new EntryModel("B", "http://b"), new EntryModel("C", "http://c")).ConfigureAwait(false);
+		_notificationServiceMock.SetupSequence(x => x.ShowQuestionAsync(It.IsAny<string>()))
+			.ReturnsAsync(NotificationResult.No)
+			.ReturnsAsync(NotificationResult.Yes);
+		Select(0, 1);
+
+		await _sut.RemoveSelectedEntriesAsync().ConfigureAwait(false);
+		Assert.HasCount(3, _sut.Entries, "Declined, nothing is removed.");
+
+		await _sut.RemoveSelectedEntriesAsync().ConfigureAwait(false);
+
+		Assert.HasCount(1, _sut.Entries);
+		Assert.AreEqual("C", _sut.SelectedEntry?.Title);
+		_notificationServiceMock.Verify(x => x.ShowQuestionAsync(It.IsAny<string>()), Times.Exactly(2));
+	}
+
+	private void SelectAll()
+		=> Select([.. Enumerable.Range(0, _sut.Entries.Count)]);
+
+	private void Select(params int[] indexes)
+	{
+		_sut.SelectedEntry = _sut.Entries[indexes[0]];
+		_sut.SelectEntries(indexes.Select(index => _sut.Entries[index]));
 	}
 
 	private async Task LoadAsync(params EntryModel[] entries)

@@ -30,6 +30,7 @@ public sealed partial class SerializerService(IProviderService providerService) 
 	private const char ByteOrderMark = '﻿';
 	private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 	private static readonly Encoding Windows1252 = CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
+	private static readonly HashSet<string> ModelledEntryKeys = new(["censored", "tvg-id", "tvg-name", "tvg-logo", "group_id", "group-title"], StringComparer.OrdinalIgnoreCase);
 
 	// UTF-32 LE comes before UTF-16 LE, its byte order mark starts with the one of UTF-16 LE.
 	private static readonly Encoding[] MarkedEncodings =
@@ -271,6 +272,51 @@ public sealed partial class SerializerService(IProviderService providerService) 
 		}
 	}
 
+	/// <summary>
+	/// Sets or removes one attribute in the additional <c>#EXTINF</c> attributes of an entry, the
+	/// other attributes stay as they are.
+	/// </summary>
+	/// <param name="attributes">The additional attributes as they are stored.</param>
+	/// <param name="key">The key of the attribute, e.g. <c>catchup</c>.</param>
+	/// <param name="value">The value of the attribute, <see langword="null"/> removes it.</param>
+	/// <returns>The changed attributes; unchanged if the key is not a valid key or one with a dedicated property.</returns>
+	internal static string? SetAttribute(string? attributes, string key, string? value)
+	{
+		if (!IsAdditionalAttributeKey(key))
+			return attributes;
+
+		string? replacement = value is null ? null : $"{key}=\"{value.Replace('"', '\'')}\"";
+		List<string> parts = [];
+		bool replaced = false;
+
+		foreach ((string current, string _, string raw) in ParseAttributes(attributes ?? string.Empty))
+		{
+			if (!string.Equals(current, key, StringComparison.OrdinalIgnoreCase))
+				parts.Add(raw);
+			else if (replacement is not null && !replaced)
+			{
+				parts.Add(replacement);
+				replaced = true;
+			}
+		}
+
+		if (replacement is not null && !replaced)
+			parts.Add(replacement);
+
+		return JoinOrNull(parts);
+	}
+
+	/// <summary>
+	/// Indicates whether a key can be set through <see cref="SetAttribute"/>.
+	/// </summary>
+	/// <remarks>
+	/// A modelled key would be written twice, so it is changed through its own property only.
+	/// </remarks>
+	/// <param name="key">The key of the attribute, e.g. <c>catchup</c>.</param>
+	/// <returns><see langword="true"/> if the key is valid and has no dedicated property.</returns>
+	internal static bool IsAdditionalAttributeKey(string key)
+		=> AttributeKeyRegex().IsMatch(key) && !ModelledEntryKeys.Contains(key);
+
 	private static int IndexOfUnquoted(string text, char character)
 	{
 		bool quoted = false;
@@ -346,4 +392,7 @@ public sealed partial class SerializerService(IProviderService providerService) 
 
 	[GeneratedRegex("""(?<key>[^\s=",]+)=(?:"(?<quoted>[^"]*)"|(?<plain>[^\s",]*))""")]
 	private static partial Regex AttributeRegex();
+
+	[GeneratedRegex("""^[^\s=",]+$""")]
+	private static partial Regex AttributeKeyRegex();
 }

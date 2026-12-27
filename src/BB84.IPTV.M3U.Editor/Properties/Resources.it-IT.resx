@@ -1191,4 +1191,31 @@
   <data name="ToolTip.Logo.CachedFile" xml:space="preserve">
     <value>Il file scaricato che rappresenta il logo della voce. È vuoto finché il logo non è scaricato.</value>
   </data>
+  <data name="PlaylistControl.BulkEditGroupBox.Header" xml:space="preserve">
+    <value>Voci selezionate</value>
+  </data>
+  <data name="PlaylistControl.BulkEditHint.Text" xml:space="preserve">
+    <value>Solo i campi modificati vengono scritti in tutte le voci selezionate. Un campo svuotato cancella il valore.</value>
+  </data>
+  <data name="PlaylistControl.AttributeNameTextBlock.Text" xml:space="preserve">
+    <value>Attributo</value>
+  </data>
+  <data name="PlaylistControl.AttributeValueTextBlock.Text" xml:space="preserve">
+    <value>Valore</value>
+  </data>
+  <data name="ToolTip.Bulk.Attribute" xml:space="preserve">
+    <value>Un attributo #EXTINF aggiuntivo, ad es. catchup, impostato su tutte le voci selezionate. Un valore vuoto lo rimuove.</value>
+  </data>
+  <data name="PlaylistControl.BulkApplyButton.Content" xml:space="preserve">
+    <value>Applica</value>
+  </data>
+  <data name="PlaylistControl.BulkApplyButton.ToolTip" xml:space="preserve">
+    <value>Scrivi i campi modificati in tutte le voci selezionate</value>
+  </data>
+  <data name="PlaylistControl.MoveToButton.Content" xml:space="preserve">
+    <value>Sposta a</value>
+  </data>
+  <data name="PlaylistControl.MoveToButton.ToolTip" xml:space="preserve">
+    <value>Sposta le voci selezionate in blocco alla posizione (1 = prima), non attivo mentre la tabella è ordinata</value>
+  </data>
 </root>
