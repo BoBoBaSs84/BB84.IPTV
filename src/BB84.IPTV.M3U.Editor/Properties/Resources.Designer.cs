@@ -3013,6 +3013,15 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Load remote logos for display.
+        /// </summary>
+        public static string SettingsControl_LoadRemoteLogosCheckBox_Content {
+            get {
+                return ResourceManager.GetString("SettingsControl.LoadRemoteLogosCheckBox.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Load Settings.
         /// </summary>
         public static string SettingsControl_LoadSettingsButton_Content {

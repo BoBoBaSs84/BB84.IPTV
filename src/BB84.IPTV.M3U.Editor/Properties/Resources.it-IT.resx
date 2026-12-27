@@ -453,6 +453,9 @@
   <data name="SettingsControl.SaveSettingsButton.Content" xml:space="preserve">
     <value>Salva impostazioni</value>
   </data>
+  <data name="SettingsControl.LoadRemoteLogosCheckBox.Content" xml:space="preserve">
+    <value>Carica i loghi remoti per la visualizzazione</value>
+  </data>
   <data name="SettingsControl.UseLocalPathsOnExportCheckBox.Content" xml:space="preserve">
     <value>Usa i percorsi dei loghi nella cache all’esportazione</value>
   </data>

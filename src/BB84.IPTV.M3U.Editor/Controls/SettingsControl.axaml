@@ -153,18 +153,23 @@
 														Margin="4">
 			<Grid Margin="8"
 						ColumnDefinitions="Auto,*"
-						RowDefinitions="Auto,Auto,Auto">
+						RowDefinitions="Auto,Auto,Auto,Auto">
 				<CheckBox Grid.Row="0"
 									Grid.ColumnSpan="2"
 									Content="{x:Static p:Resources.SettingsControl_UseLocalPathsOnExportCheckBox_Content}"
 									Margin="4"
 									IsChecked="{Binding Logo.UseLocalPathsOnExport}" />
-				<TextBlock Grid.Row="1"
+				<CheckBox Grid.Row="1"
+									Grid.ColumnSpan="2"
+									Content="{x:Static p:Resources.SettingsControl_LoadRemoteLogosCheckBox_Content}"
+									Margin="4"
+									IsChecked="{Binding Logo.LoadRemoteLogos}" />
+				<TextBlock Grid.Row="2"
 									 Grid.Column="0"
 									 Text="{x:Static p:Resources.SettingsControl_ExportPathStyleTextBlock_Text}"
 									 Margin="4"
 									 VerticalAlignment="Center" />
-				<ComboBox Grid.Row="1"
+				<ComboBox Grid.Row="2"
 									Grid.Column="1"
 									Margin="4"
 									HorizontalAlignment="Stretch"
@@ -176,12 +181,12 @@
 						</DataTemplate>
 					</ComboBox.ItemTemplate>
 				</ComboBox>
-				<TextBlock Grid.Row="2"
+				<TextBlock Grid.Row="3"
 									 Grid.Column="0"
 									 Text="{x:Static p:Resources.SettingsControl_MaxParallelDownloadsTextBlock_Text}"
 									 Margin="4"
 									 VerticalAlignment="Center" />
-				<NumericUpDown Grid.Row="2"
+				<NumericUpDown Grid.Row="3"
 											 Grid.Column="1"
 											 Classes="Integer"
 											 Minimum="1"
