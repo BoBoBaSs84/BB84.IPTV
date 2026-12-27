@@ -378,6 +378,15 @@ public sealed class SerializerServiceTests
 	}
 
 	[TestMethod]
+	[DataRow("catchup=\"append\" x=\"1\" CATCHUP=\"old\"", "catchup", "default", "catchup=\"default\" x=\"1\"", DisplayName = "Duplicates in any case collapse into one")]
+	[DataRow("x=\"1\" catchup=\"append\"", "catchup", null, "x=\"1\"", DisplayName = "Null removes the attribute")]
+	[DataRow("x=\"1\"", "tvg-id", "a", "x=\"1\"", DisplayName = "A modelled key is refused")]
+	[DataRow("x=\"1\"", "catchup days", "7", "x=\"1\"", DisplayName = "An invalid key is refused")]
+	[DataRow(null, "title", "say \"hi\"", "title=\"say 'hi'\"", DisplayName = "Quotes in the value are replaced")]
+	public void SetAttributeShouldChangeOnlyTheGivenKey(string? attributes, string key, string? value, string? expected)
+		=> Assert.AreEqual(expected, SerializerService.SetAttribute(attributes, key, value));
+
+	[TestMethod]
 	public void SerializeShouldOmitOptionalPlaylistAttributesWhenNotSet()
 	{
 		PlaylistModel playlist = new();

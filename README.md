@@ -33,6 +33,7 @@ Every grid sorts by a click on a column header, and its columns can be resized. 
 
 - Create, rename, delete, import and export playlists; they live in the database, M3U is the import and export format.
 - Entry grid with add, remove, reorder and inline editing of title, group, `tvg-id`, `tvg-name` and URL, including dirty tracking and validation.
+- Multi-select (Ctrl/Shift click, Ctrl+A) to edit, remove or move several entries at once. A bulk edit writes only the fields you change, and sets or removes one additional `#EXTINF` attribute (e.g. `catchup`) on every selected entry; the selection moves as one block, up, down or to a position.
 - The M3U serializer keeps unknown `#EXTINF` attributes and directives such as `#EXTVLCOPT`, so an import → database → export round trip loses neither entries nor metadata.
 - The playlist header (`url-tvg`, cache, deinterlace, refresh) is preserved.
 

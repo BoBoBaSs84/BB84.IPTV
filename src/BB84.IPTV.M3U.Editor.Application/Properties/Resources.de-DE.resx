@@ -403,4 +403,13 @@
   <data name="LogoSearchNoResult" xml:space="preserve">
     <value>Kein Logo gefunden.</value>
   </data>
+  <data name="MultipleValues" xml:space="preserve">
+    <value>(mehrere Werte)</value>
+  </data>
+  <data name="RemoveEntriesQuestion" xml:space="preserve">
+    <value>Die {0} ausgewählten Einträge entfernen?</value>
+  </data>
+  <data name="InvalidAttributeName" xml:space="preserve">
+    <value>„{0}“ kann nicht als zusätzliches Attribut gesetzt werden, der Schlüssel ist ungültig oder hat ein eigenes Feld.</value>
+  </data>
 </root>

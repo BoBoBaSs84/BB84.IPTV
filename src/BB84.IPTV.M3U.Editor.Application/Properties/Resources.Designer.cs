@@ -484,6 +484,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to &apos;{0}&apos; cannot be set as an additional attribute, the key is not valid or has its own field..
+        /// </summary>
+        public static string InvalidAttributeName {
+            get {
+                return ResourceManager.GetString("InvalidAttributeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Select the directory that holds the log files.
         /// </summary>
         public static string LogDirectoryDialogTitle {
@@ -727,6 +736,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to (multiple values).
+        /// </summary>
+        public static string MultipleValues {
+            get {
+                return ResourceManager.GetString("MultipleValues", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to New Channel.
         /// </summary>
         public static string NewCustomChannelName {
@@ -876,6 +894,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         public static string PlaylistSaved {
             get {
                 return ResourceManager.GetString("PlaylistSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove the {0} selected entries?.
+        /// </summary>
+        public static string RemoveEntriesQuestion {
+            get {
+                return ResourceManager.GetString("RemoveEntriesQuestion", resourceCulture);
             }
         }
         

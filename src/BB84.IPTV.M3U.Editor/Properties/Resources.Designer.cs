@@ -2410,6 +2410,24 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Attribute.
+        /// </summary>
+        public static string PlaylistControl_AttributeNameTextBlock_Text {
+            get {
+                return ResourceManager.GetString("PlaylistControl.AttributeNameTextBlock.Text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Value.
+        /// </summary>
+        public static string PlaylistControl_AttributeValueTextBlock_Text {
+            get {
+                return ResourceManager.GetString("PlaylistControl.AttributeValueTextBlock.Text", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to From disk.
         /// </summary>
         public static string PlaylistControl_BrowseLogoButton_Content {
@@ -2424,6 +2442,42 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         public static string PlaylistControl_BrowseLogoButton_ToolTip {
             get {
                 return ResourceManager.GetString("PlaylistControl.BrowseLogoButton.ToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply.
+        /// </summary>
+        public static string PlaylistControl_BulkApplyButton_Content {
+            get {
+                return ResourceManager.GetString("PlaylistControl.BulkApplyButton.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Write the changed fields to every selected entry.
+        /// </summary>
+        public static string PlaylistControl_BulkApplyButton_ToolTip {
+            get {
+                return ResourceManager.GetString("PlaylistControl.BulkApplyButton.ToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Selected Entries.
+        /// </summary>
+        public static string PlaylistControl_BulkEditGroupBox_Header {
+            get {
+                return ResourceManager.GetString("PlaylistControl.BulkEditGroupBox.Header", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only the fields you change are written to every selected entry. An emptied field clears the value..
+        /// </summary>
+        public static string PlaylistControl_BulkEditHint_Text {
+            get {
+                return ResourceManager.GetString("PlaylistControl.BulkEditHint.Text", resourceCulture);
             }
         }
         
@@ -2613,6 +2667,24 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         public static string PlaylistControl_MoveDownButton_ToolTip {
             get {
                 return ResourceManager.GetString("PlaylistControl.MoveDownButton.ToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move To.
+        /// </summary>
+        public static string PlaylistControl_MoveToButton_Content {
+            get {
+                return ResourceManager.GetString("PlaylistControl.MoveToButton.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move the selected entries as one block to the position (1 = first), off while the grid is sorted.
+        /// </summary>
+        public static string PlaylistControl_MoveToButton_ToolTip {
+            get {
+                return ResourceManager.GetString("PlaylistControl.MoveToButton.ToolTip", resourceCulture);
             }
         }
         
@@ -3135,6 +3207,15 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         public static string SettingsControl_UseLocalPathsOnExportCheckBox_Content {
             get {
                 return ResourceManager.GetString("SettingsControl.UseLocalPathsOnExportCheckBox.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An additional #EXTINF attribute, e.g. catchup, set on every selected entry. An empty value removes it..
+        /// </summary>
+        public static string ToolTip_Bulk_Attribute {
+            get {
+                return ResourceManager.GetString("ToolTip.Bulk.Attribute", resourceCulture);
             }
         }
         

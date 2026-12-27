@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
 using BB84.Eventing;
@@ -67,9 +68,42 @@ public sealed class PlaylistControlTests
 				Assert.IsFalse(moveDown.IsEffectivelyEnabled);
 
 				viewModel.SelectedEntry = first;
-				viewModel.MoveSelectedEntry(1);
+				viewModel.MoveSelectedEntries(1);
 
 				Assert.AreSame(first, viewModel.Entries[0]);
+				Assert.IsEmpty(sink.Messages, string.Join(Environment.NewLine, sink.Messages));
+			});
+		}).ConfigureAwait(false);
+
+	[TestMethod]
+	public async Task SelectingSeveralRowsShouldShowTheBulkEditAndKeepThemSelectedWhenMoved()
+		=> await UiTest.RunAsync(() =>
+		{
+			PlaylistViewModel viewModel = CreateEditor();
+			viewModel.AddEntry();
+			PlaylistControl control = new() { DataContext = viewModel };
+
+			UiTest.InWindow(control, sink =>
+			{
+				DataGrid grid = control.GetVisualDescendants().OfType<DataGrid>().First();
+				IEntry first = viewModel.Entries[0];
+				IEntry second = viewModel.Entries[1];
+
+				grid.SelectedItems.Clear();
+				_ = grid.SelectedItems.Add(first);
+				_ = grid.SelectedItems.Add(second);
+				UiTest.Settle();
+
+				Assert.IsTrue(viewModel.IsMultiSelection);
+				Assert.IsFalse(viewModel.SelectedEntryVisible);
+
+				FindButton(control, "Move Down").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+				UiTest.Settle();
+
+				Assert.AreSame(first, viewModel.Entries[1]);
+				Assert.AreSame(second, viewModel.Entries[2]);
+				Assert.HasCount(2, grid.SelectedItems);
+				Assert.IsTrue(viewModel.IsMultiSelection);
 				Assert.IsEmpty(sink.Messages, string.Join(Environment.NewLine, sink.Messages));
 			});
 		}).ConfigureAwait(false);
@@ -84,7 +118,7 @@ public sealed class PlaylistControlTests
 				new EntryModel("Local camera", "rtsp://192.168.12.1:554")
 			]));
 
-		PlaylistViewModel viewModel = new(playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, new Mock<IEventService>().Object);
+		PlaylistViewModel viewModel = new(playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, new Mock<IEventService>().Object, new Mock<INotificationService>().Object);
 		viewModel.LoadAsync(1, "Mine", CancellationToken.None).GetAwaiter().GetResult();
 
 		return viewModel;

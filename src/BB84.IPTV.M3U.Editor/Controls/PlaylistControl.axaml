@@ -48,6 +48,14 @@
 							ToolTip.Tip="{x:Static p:Resources.PlaylistControl_MoveDownButton_ToolTip}"
 							IsEnabled="{Binding CanReorderEntries}"
 							Click="MoveDownButton_Click" />
+			<TextBox Text="{Binding MoveTargetPosition}"
+							 Width="64"
+							 ToolTip.Tip="{x:Static p:Resources.PlaylistControl_MoveToButton_ToolTip}"
+							 IsEnabled="{Binding CanReorderEntries}" />
+			<Button Content="{x:Static p:Resources.PlaylistControl_MoveToButton_Content}"
+							ToolTip.Tip="{x:Static p:Resources.PlaylistControl_MoveToButton_ToolTip}"
+							IsEnabled="{Binding CanReorderEntries}"
+							Click="MoveToButton_Click" />
 			<TextBlock Text="{x:Static p:Resources.PlaylistControl_DirtyHint_Text}"
 								 Foreground="#888"
 								 VerticalAlignment="Center"
@@ -78,10 +86,11 @@
 				<DataGrid x:Name="EntriesDataGrid"
 									AutoGenerateColumns="False"
 									IsReadOnly="False"
-									SelectionMode="Single"
+									SelectionMode="Extended"
 									GridLinesVisibility="All"
 									ItemsSource="{Binding Entries}"
 									SelectedItem="{Binding SelectedEntry}"
+									SelectionChanged="OnEntriesSelectionChanged"
 									Sorting="OnEntriesSorting">
 					<DataGrid.Columns>
 						<!-- Cached and local logos are shown, a remote one is loaded if the settings allow it. -->
@@ -177,6 +186,92 @@
 							<TextBox Grid.Row="4"
 											 Grid.Column="1"
 											 Text="{Binding Refresh}" />
+						</Grid>
+					</HeaderedContentControl>
+
+					<!-- Several entries, only the changed fields are written to them -->
+					<HeaderedContentControl Theme="{StaticResource GroupBox}"
+																	Header="{x:Static p:Resources.PlaylistControl_BulkEditGroupBox_Header}"
+																	IsVisible="{Binding IsMultiSelection}">
+						<Grid Classes="Detail"
+									ColumnDefinitions="Auto,*"
+									RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+							<TextBlock Grid.Row="0"
+												 Grid.ColumnSpan="2"
+												 Foreground="#888"
+												 TextWrapping="Wrap"
+												 Text="{x:Static p:Resources.PlaylistControl_BulkEditHint_Text}" />
+
+							<TextBlock Grid.Row="1"
+												 Text="{x:Static p:Resources.PlaylistControl_TitleTextBlock_Text}"
+												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Track_Title}" />
+							<TextBox Grid.Row="1"
+											 Grid.Column="1"
+											 Text="{Binding BulkTitle.Value}"
+											 PlaceholderText="{Binding BulkTitle.Placeholder}" />
+
+							<TextBlock Grid.Row="2"
+												 Text="{x:Static p:Resources.PlaylistControl_TvgIdTextBlock_Text}" />
+							<TextBox Grid.Row="2"
+											 Grid.Column="1"
+											 Text="{Binding BulkTvgId.Value}"
+											 PlaceholderText="{Binding BulkTvgId.Placeholder}" />
+
+							<TextBlock Grid.Row="3"
+												 Text="{x:Static p:Resources.PlaylistControl_TvgNameTextBlock_Text}"
+												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_Name}" />
+							<TextBox Grid.Row="3"
+											 Grid.Column="1"
+											 Text="{Binding BulkTvgName.Value}"
+											 PlaceholderText="{Binding BulkTvgName.Placeholder}" />
+
+							<TextBlock Grid.Row="4"
+												 Text="{x:Static p:Resources.PlaylistControl_TvgLogoTextBlock_Text}"
+												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_Logo}" />
+							<TextBox Grid.Row="4"
+											 Grid.Column="1"
+											 Text="{Binding BulkTvgLogo.Value}"
+											 PlaceholderText="{Binding BulkTvgLogo.Placeholder}" />
+
+							<TextBlock Grid.Row="5"
+												 Text="{x:Static p:Resources.PlaylistControl_GroupIdTextBlock_Text}"
+												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_GroupId}" />
+							<TextBox Grid.Row="5"
+											 Grid.Column="1"
+											 Text="{Binding BulkGroupId.Value}"
+											 PlaceholderText="{Binding BulkGroupId.Placeholder}" />
+
+							<TextBlock Grid.Row="6"
+												 Text="{x:Static p:Resources.PlaylistControl_GroupTitleTextBlock_Text}"
+												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_GroupTitle}" />
+							<TextBox Grid.Row="6"
+											 Grid.Column="1"
+											 Text="{Binding BulkGroupTitle.Value}"
+											 PlaceholderText="{Binding BulkGroupTitle.Placeholder}" />
+
+							<TextBlock Grid.Row="7"
+												 Text="{x:Static p:Resources.PlaylistControl_AttributeNameTextBlock_Text}"
+												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Bulk_Attribute}" />
+							<TextBox Grid.Row="7"
+											 Grid.Column="1"
+											 Text="{Binding BulkAttributeName}"
+											 PlaceholderText="catchup" />
+
+							<TextBlock Grid.Row="8"
+												 Text="{x:Static p:Resources.PlaylistControl_AttributeValueTextBlock_Text}"
+												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Bulk_Attribute}" />
+							<TextBox Grid.Row="8"
+											 Grid.Column="1"
+											 Text="{Binding BulkAttributeValue}" />
+
+							<Button Grid.Row="9"
+											Grid.ColumnSpan="2"
+											Margin="4"
+											HorizontalAlignment="Stretch"
+											HorizontalContentAlignment="Center"
+											Content="{x:Static p:Resources.PlaylistControl_BulkApplyButton_Content}"
+											ToolTip.Tip="{x:Static p:Resources.PlaylistControl_BulkApplyButton_ToolTip}"
+											Click="BulkApplyButton_Click" />
 						</Grid>
 					</HeaderedContentControl>
 

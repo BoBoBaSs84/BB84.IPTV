@@ -40,7 +40,7 @@ public sealed class PlaylistsViewModelTests
 		_eventServiceMock.Setup(x => x.Subscribe(It.IsAny<Action<PlaylistSavedEvent>>()))
 			.Callback((Action<PlaylistSavedEvent> handler) => _playlistSaved = handler);
 
-		PlaylistViewModel editor = new(_playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, _eventServiceMock.Object);
+		PlaylistViewModel editor = new(_playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, _eventServiceMock.Object, _notificationServiceMock.Object);
 		_sut = new PlaylistsViewModel(_playlistServiceMock.Object, _fileDialogServiceMock.Object, _notificationServiceMock.Object, new Mock<INavigationService>().Object, _eventServiceMock.Object, editor);
 
 		SetupPlaylists(

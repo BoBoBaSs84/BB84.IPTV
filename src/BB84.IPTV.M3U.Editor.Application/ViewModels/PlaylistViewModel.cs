@@ -12,9 +12,11 @@ using BB84.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
+using BB84.IPTV.M3U.Editor.Application.Enumerators;
 using BB84.IPTV.M3U.Editor.Application.Events;
 using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Properties;
+using BB84.IPTV.M3U.Editor.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
 using BB84.IPTV.M3U.Editor.Domain.Enumerators;
@@ -35,6 +37,8 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	private readonly IFileDialogService _fileDialogService;
 	private readonly IClipboardService _clipboardService;
 	private readonly IEventService _eventService;
+	private readonly INotificationService _notificationService;
+	private List<IEntry> _selectedEntries = [];
 	private IReadOnlyDictionary<string, string> _pathsByUrl = new Dictionary<string, string>();
 	private string? _additionalAttributes;
 	private bool _suppressDirtyTracking;
@@ -48,13 +52,15 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	/// <param name="fileDialogService">The service that shows file dialogs.</param>
 	/// <param name="clipboardService">The service that copies a path to the clipboard.</param>
 	/// <param name="eventService">The service that publishes error events.</param>
+	/// <param name="notificationService">The service that asks before several entries are removed.</param>
 	public PlaylistViewModel(
 		IPlaylistService playlistService,
 		IFileService fileService,
 		ILogoService logoService,
 		IFileDialogService fileDialogService,
 		IClipboardService clipboardService,
-		IEventService eventService)
+		IEventService eventService,
+		INotificationService notificationService)
 	{
 		_playlistService = playlistService;
 		_fileService = fileService;
@@ -62,8 +68,23 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 		_fileDialogService = fileDialogService;
 		_clipboardService = clipboardService;
 		_eventService = eventService;
+		_notificationService = notificationService;
 		_name = string.Empty;
 		_urlTvg = string.Empty;
+		_bulkAttributeName = string.Empty;
+		_bulkAttributeValue = string.Empty;
+		_moveTargetPosition = 1;
+		BulkTitle = new(entry => entry.Title, (entry, value) =>
+		{
+			// An empty title is never wanted, so clearing the field keeps the title of each entry.
+			if (value is not null)
+				entry.Title = value;
+		});
+		BulkTvgId = new(entry => entry.Metadata.TvgId, (entry, value) => entry.Metadata.TvgId = value);
+		BulkTvgName = new(entry => entry.Metadata.TvgName, (entry, value) => entry.Metadata.TvgName = value);
+		BulkTvgLogo = new(entry => entry.Metadata.TvgLogo, (entry, value) => entry.Metadata.TvgLogo = value);
+		BulkGroupId = new(entry => entry.Metadata.GroupId, (entry, value) => entry.Metadata.GroupId = value);
+		BulkGroupTitle = new(entry => entry.Metadata.GroupTitle, (entry, value) => entry.Metadata.GroupTitle = value);
 		Entries = [];
 		Entries.CollectionChanged += (s, e) => OnEntriesCollectionChanged(e);
 	}
@@ -106,10 +127,67 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	public partial int Refresh { get; set; }
 
 	/// <summary>
-	/// Indicates whether the selected entry is visible.
+	/// Indicates whether the selected entry is visible, which it is not while several entries are selected.
 	/// </summary>
 	public bool SelectedEntryVisible
-		=> SelectedEntry is not null;
+		=> SelectedEntry is not null && !IsMultiSelection;
+
+	/// <summary>
+	/// Gets the entries selected in the view, in playlist order.
+	/// </summary>
+	public IReadOnlyList<IEntry> SelectedEntries
+		=> _selectedEntries;
+
+	/// <summary>
+	/// Indicates whether several entries are selected, which are then edited together.
+	/// </summary>
+	public bool IsMultiSelection
+		=> _selectedEntries.Count > 1;
+
+	/// <summary>
+	/// Gets the title of the selected entries.
+	/// </summary>
+	public BulkEditFieldViewModel BulkTitle { get; }
+
+	/// <summary>
+	/// Gets the <c>tvg-id</c> of the selected entries.
+	/// </summary>
+	public BulkEditFieldViewModel BulkTvgId { get; }
+
+	/// <summary>
+	/// Gets the <c>tvg-name</c> of the selected entries.
+	/// </summary>
+	public BulkEditFieldViewModel BulkTvgName { get; }
+
+	/// <summary>
+	/// Gets the <c>tvg-logo</c> of the selected entries.
+	/// </summary>
+	public BulkEditFieldViewModel BulkTvgLogo { get; }
+
+	/// <summary>
+	/// Gets the <c>group_id</c> of the selected entries.
+	/// </summary>
+	public BulkEditFieldViewModel BulkGroupId { get; }
+
+	/// <summary>
+	/// Gets the <c>group-title</c> of the selected entries.
+	/// </summary>
+	public BulkEditFieldViewModel BulkGroupTitle { get; }
+
+	/// <summary>
+	/// Gets or sets the key of an additional attribute set on every selected entry, e.g. <c>catchup</c>.
+	/// </summary>
+	public partial string BulkAttributeName { get; set; }
+
+	/// <summary>
+	/// Gets or sets the value of the additional attribute, an empty value removes it.
+	/// </summary>
+	public partial string BulkAttributeValue { get; set; }
+
+	/// <summary>
+	/// Gets or sets the position, counted from 1, the selected entries are moved to.
+	/// </summary>
+	public partial int MoveTargetPosition { get; set; }
 
 	/// <summary>
 	/// Gets or sets the currently selected playlist entry.
@@ -233,7 +311,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 				ClearEntries();
 				foreach (EntryModel entry in playlist.Entries)
 					Entries.Add(new EntryModel(entry));
-				SelectedEntry = Entries.FirstOrDefault();
+				Select(Entries.Take(1));
 			});
 
 			await RefreshCachedLogoPathsAsync(cancellationToken).ConfigureAwait(true);
@@ -264,7 +342,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 			Refresh = 0;
 			_additionalAttributes = null;
 			ClearEntries();
-			SelectedEntry = null;
+			Select([]);
 		});
 		IsDirty = false;
 		RaiseValidationChanged();
@@ -347,7 +425,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	{
 		EntryModel entry = new("New Channel", string.Empty);
 		Entries.Add(entry);
-		SelectedEntry = entry;
+		Select([entry]);
 	}
 
 	/// <summary>
@@ -366,7 +444,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 		foreach (EntryModel entry in entries)
 		{
 			Entries.Add(entry);
-			SelectedEntry = entry;
+			Select([entry]);
 			appended++;
 		}
 
@@ -384,50 +462,118 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 		EntryModel duplicate = new(SelectedEntry);
 		int insertIndex = Math.Max(0, Entries.IndexOf(SelectedEntry) + 1);
 		Entries.Insert(insertIndex, duplicate);
-		SelectedEntry = duplicate;
+		Select([duplicate]);
 	}
 
 	/// <summary>
-	/// Removes the selected entry if possible.
+	/// Takes the entries the view selects, several of them are edited together.
 	/// </summary>
-	public void RemoveSelectedEntry()
+	/// <remarks>
+	/// The view owns <see cref="SelectedEntry"/> through its binding, so it is not changed here.
+	/// </remarks>
+	/// <param name="entries">The selected entries.</param>
+	public void SelectEntries(IEnumerable<IEntry> entries)
 	{
-		if (SelectedEntry is null)
-			return;
+		ArgumentNullException.ThrowIfNull(entries);
 
-		int index = Entries.IndexOf(SelectedEntry);
-		if (index < 0)
-			return;
+		HashSet<IEntry> selected = [.. entries];
+		_selectedEntries = [.. Entries.Where(selected.Contains)];
 
-		Entries.RemoveAt(index);
-		SelectedEntry = Entries.Count > 0
-			? Entries[Math.Min(index, Entries.Count - 1)]
-			: null;
+		if (IsMultiSelection)
+		{
+			foreach (BulkEditFieldViewModel field in GetBulkFields())
+				field.Load(_selectedEntries);
+			BulkAttributeName = string.Empty;
+			BulkAttributeValue = string.Empty;
+		}
+
+		RaisePropertyChanged(nameof(SelectedEntries), nameof(IsMultiSelection), nameof(SelectedEntryVisible));
 	}
 
 	/// <summary>
-	/// Moves the selected entry within the list, unless the view is sorted.
+	/// Writes the changed fields, and the additional attribute if one is named, to every selected entry.
+	/// </summary>
+	/// <remarks>
+	/// Untouched fields keep the value of each entry, the other additional attributes and the
+	/// directives stay as they are.
+	/// </remarks>
+	public void ApplyBulkEdit()
+	{
+		List<IEntry> selection = GetSelection();
+		if (selection.Count == 0)
+			return;
+
+		string key = BulkAttributeName.Trim();
+		if (key.Length > 0 && !SerializerService.IsAdditionalAttributeKey(key))
+		{
+			_eventService.Publish(new ErrorOccuredEvent(Resources.InvalidAttributeName.FormatMessage(key)));
+			return;
+		}
+
+		foreach (BulkEditFieldViewModel field in GetBulkFields())
+			field.Apply(selection);
+
+		if (key.Length > 0)
+		{
+			string? value = BulkAttributeValue.Length > 0 ? BulkAttributeValue : null;
+
+			foreach (IEntry entry in selection)
+				entry.Metadata.AdditionalAttributes = SerializerService.SetAttribute(entry.Metadata.AdditionalAttributes, key, value);
+		}
+
+		SelectEntries(selection);
+	}
+
+	/// <summary>
+	/// Removes the selected entries, after a confirmation if there are several.
+	/// </summary>
+	/// <returns>A task that represents the asynchronous operation.</returns>
+	public async Task RemoveSelectedEntriesAsync()
+	{
+		List<IEntry> selection = GetSelection();
+		if (selection.Count == 0)
+			return;
+
+		if (selection.Count > 1)
+		{
+			NotificationResult result = await _notificationService
+				.ShowQuestionAsync(Resources.RemoveEntriesQuestion.FormatMessage(selection.Count))
+				.ConfigureAwait(true);
+
+			if (result is not NotificationResult.Yes)
+				return;
+		}
+
+		int index = Entries.IndexOf(selection[0]);
+		foreach (IEntry entry in selection)
+			_ = Entries.Remove(entry);
+
+		Select(Entries.Count > 0 ? [Entries[Math.Min(index, Entries.Count - 1)]] : []);
+	}
+
+	/// <summary>
+	/// Moves the selected entries within the list as one block, unless the view is sorted.
 	/// </summary>
 	/// <param name="direction">-1 for up, +1 for down.</param>
-	public void MoveSelectedEntry(int direction)
+	public void MoveSelectedEntries(int direction)
 	{
-		if (SelectedEntry is null || direction == 0 || !CanReorderEntries)
+		List<IEntry> selection = GetSelection();
+		if (selection.Count == 0 || direction == 0)
 			return;
 
-		int index = Entries.IndexOf(SelectedEntry);
-		if (index < 0)
+		MoveSelectionTo(selection, Entries.IndexOf(selection[0]) + direction);
+	}
+
+	/// <summary>
+	/// Moves the selected entries as one block to <see cref="MoveTargetPosition"/>, unless the view is sorted.
+	/// </summary>
+	public void MoveSelectedEntriesToTarget()
+	{
+		List<IEntry> selection = GetSelection();
+		if (selection.Count == 0)
 			return;
 
-		int newIndex = index + direction;
-		if (newIndex < 0 || newIndex >= Entries.Count)
-			return;
-
-		// Remove and insert instead of Move, not every view (e.g. the Avalonia DataGrid) handles move notifications.
-		// Removing the entry may clear the selection of a bound view, so it is selected again afterwards.
-		IEntry entry = Entries[index];
-		Entries.RemoveAt(index);
-		Entries.Insert(newIndex, entry);
-		SelectedEntry = entry;
+		MoveSelectionTo(selection, MoveTargetPosition - 1);
 	}
 
 	/// <summary>
@@ -586,6 +732,50 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 
 		MarkDirty();
 	}
+
+	/// <summary>
+	/// Gets the entries an action works on, in playlist order: the selected ones if the current
+	/// entry is one of them, the current entry alone otherwise.
+	/// </summary>
+	private List<IEntry> GetSelection()
+	{
+		if (SelectedEntry is null)
+			return [];
+
+		return _selectedEntries.Contains(SelectedEntry)
+			? [.. _selectedEntries]
+			: [SelectedEntry];
+	}
+
+	private void MoveSelectionTo(List<IEntry> selection, int start)
+	{
+		if (!CanReorderEntries)
+			return;
+
+		start = Math.Clamp(start, 0, Entries.Count - selection.Count);
+		if (selection.Select(Entries.IndexOf).SequenceEqual(Enumerable.Range(start, selection.Count)))
+			return;
+
+		// Remove and insert instead of Move, not every view (e.g. the Avalonia DataGrid) handles move notifications.
+		// Removing an entry may clear the selection of a bound view, so the block is selected again afterwards.
+		foreach (IEntry entry in selection)
+			_ = Entries.Remove(entry);
+
+		for (int i = 0; i < selection.Count; i++)
+			Entries.Insert(start + i, selection[i]);
+
+		Select(selection);
+	}
+
+	private void Select(IEnumerable<IEntry> entries)
+	{
+		List<IEntry> selection = [.. entries];
+		SelectedEntry = selection.FirstOrDefault();
+		SelectEntries(selection);
+	}
+
+	private BulkEditFieldViewModel[] GetBulkFields()
+		=> [BulkTitle, BulkTvgId, BulkTvgName, BulkTvgLogo, BulkGroupId, BulkGroupTitle];
 
 	private void ClearEntries()
 	{

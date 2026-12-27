@@ -35,7 +35,7 @@ internal static class ViewModelFactory
 
 		SetupPlaylistService(playlistServiceMock);
 
-		PlaylistViewModel editor = new(playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, new Mock<IEventService>().Object);
+		PlaylistViewModel editor = new(playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, new Mock<IEventService>().Object, new Mock<INotificationService>().Object);
 
 		return new PlaylistsViewModel(
 			playlistServiceMock.Object,
@@ -89,7 +89,7 @@ internal static class ViewModelFactory
 		Mock<IPlaylistService> playlistServiceMock = new();
 		SetupPlaylistService(playlistServiceMock);
 
-		PlaylistViewModel editor = new(playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, new Mock<IEventService>().Object);
+		PlaylistViewModel editor = new(playlistServiceMock.Object, new Mock<IFileService>().Object, new Mock<ILogoService>().Object, new Mock<IFileDialogService>().Object, new Mock<IClipboardService>().Object, new Mock<IEventService>().Object, new Mock<INotificationService>().Object);
 
 		return new CatalogViewModel(
 			catalogServiceMock.Object,

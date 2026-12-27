@@ -1192,4 +1192,31 @@
   <data name="ToolTip.Logo.CachedFile" xml:space="preserve">
     <value>The downloaded file the logo of the entry stands for. It is empty while the logo is not downloaded.</value>
   </data>
+  <data name="PlaylistControl.BulkEditGroupBox.Header" xml:space="preserve">
+    <value>Selected Entries</value>
+  </data>
+  <data name="PlaylistControl.BulkEditHint.Text" xml:space="preserve">
+    <value>Only the fields you change are written to every selected entry. An emptied field clears the value.</value>
+  </data>
+  <data name="PlaylistControl.AttributeNameTextBlock.Text" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="PlaylistControl.AttributeValueTextBlock.Text" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="ToolTip.Bulk.Attribute" xml:space="preserve">
+    <value>An additional #EXTINF attribute, e.g. catchup, set on every selected entry. An empty value removes it.</value>
+  </data>
+  <data name="PlaylistControl.BulkApplyButton.Content" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="PlaylistControl.BulkApplyButton.ToolTip" xml:space="preserve">
+    <value>Write the changed fields to every selected entry</value>
+  </data>
+  <data name="PlaylistControl.MoveToButton.Content" xml:space="preserve">
+    <value>Move To</value>
+  </data>
+  <data name="PlaylistControl.MoveToButton.ToolTip" xml:space="preserve">
+    <value>Move the selected entries as one block to the position (1 = first), off while the grid is sorted</value>
+  </data>
 </root>
