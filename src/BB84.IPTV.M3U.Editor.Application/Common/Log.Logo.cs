@@ -43,4 +43,12 @@ public static partial class Log
 	/// <param name="exception">The exception the cache was read with.</param>
 	[LoggerMessage(LogEvents.Logo.CacheRefreshFailed, LogLevel.Error, "The logo cache could not be read.")]
 	public static partial void LogoCacheRefreshFailed(ILogger logger, Exception exception);
+
+	/// <summary>
+	/// Logs that a downloaded logo could not be read as an image.
+	/// </summary>
+	/// <param name="logger">The logger that writes the entry.</param>
+	/// <param name="url">The url of the logo.</param>
+	[LoggerMessage(LogEvents.Logo.RemoteLogoUnreadable, LogLevel.Warning, "The logo at '{Url}' is not an image that can be shown.")]
+	public static partial void RemoteLogoUnreadable(ILogger logger, string url);
 }

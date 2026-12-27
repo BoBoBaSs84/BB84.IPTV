@@ -456,6 +456,9 @@
   <data name="SettingsControl.SaveSettingsButton.Content" xml:space="preserve">
     <value>Einstellungen speichern</value>
   </data>
+  <data name="SettingsControl.LoadRemoteLogosCheckBox.Content" xml:space="preserve">
+    <value>Entfernte Logos zur Anzeige laden</value>
+  </data>
   <data name="SettingsControl.UseLocalPathsOnExportCheckBox.Content" xml:space="preserve">
     <value>Zwischengespeicherte Logopfade beim Export verwenden</value>
   </data>

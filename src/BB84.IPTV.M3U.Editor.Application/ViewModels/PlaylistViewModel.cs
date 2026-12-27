@@ -114,7 +114,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	/// <summary>
 	/// Gets or sets the currently selected playlist entry.
 	/// </summary>
-	[AlsoNotify(nameof(SelectedEntryVisible), nameof(SelectedEntryLogoPath))]
+	[AlsoNotify(nameof(SelectedEntryVisible), nameof(SelectedEntryLogoPath), nameof(SelectedEntryLogo))]
 	public partial IEntry? SelectedEntry { get; set; }
 
 	/// <summary>
@@ -127,6 +127,13 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	/// </remarks>
 	public string? SelectedEntryLogoPath
 		=> ResolveCachedPath(SelectedEntry?.Metadata.TvgLogo);
+
+	/// <summary>
+	/// Gets the logo the selected entry shows: the cached file if there is one, the <c>tvg-logo</c>
+	/// itself otherwise, which the view may load from the network.
+	/// </summary>
+	public string? SelectedEntryLogo
+		=> SelectedEntryLogoPath ?? SelectedEntry?.Metadata.TvgLogo;
 
 	/// <summary>
 	/// Gets the collection of playlist entries.
@@ -467,7 +474,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 				return;
 
 			entry.Metadata.TvgLogo = filePath;
-			RaisePropertyChanged(nameof(SelectedEntryLogoPath));
+			RaisePropertyChanged(nameof(SelectedEntryLogoPath), nameof(SelectedEntryLogo));
 		}
 		catch (Exception exception)
 		{
@@ -510,7 +517,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 			.GetPathsByUrlAsync(cancellationToken)
 			.ConfigureAwait(true) ?? new Dictionary<string, string>();
 
-		RaisePropertyChanged(nameof(SelectedEntryLogoPath));
+		RaisePropertyChanged(nameof(SelectedEntryLogoPath), nameof(SelectedEntryLogo));
 	}
 
 	/// <summary>
@@ -575,7 +582,7 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	private void OnEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if (e.PropertyName is nameof(IMetadata.TvgLogo))
-			RaisePropertyChanged(nameof(SelectedEntryLogoPath));
+			RaisePropertyChanged(nameof(SelectedEntryLogoPath), nameof(SelectedEntryLogo));
 
 		MarkDirty();
 	}

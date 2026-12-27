@@ -26,6 +26,7 @@ public sealed partial class LogoSettings
 		UseLocalPathsOnExport = true;
 		ExportPathStyle = LogoPathStyle.Absolute;
 		MaxParallelDownloads = 4;
+		LoadRemoteLogos = true;
 	}
 
 	/// <summary>
@@ -40,6 +41,13 @@ public sealed partial class LogoSettings
 	/// </summary>
 	[GenerateIniFileValue]
 	public partial LogoPathStyle ExportPathStyle { get; set; }
+
+	/// <summary>
+	/// Gets or sets a value indicating whether the playlist editor downloads a logo that is neither
+	/// cached nor a local file, to show it. The image is kept in memory only.
+	/// </summary>
+	[GenerateIniFileValue]
+	public partial bool LoadRemoteLogos { get; set; }
 
 	/// <summary>
 	/// Gets or sets how many logos are downloaded at once, kept between one and

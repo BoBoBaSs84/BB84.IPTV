@@ -456,6 +456,9 @@
   <data name="SettingsControl.SaveSettingsButton.Content" xml:space="preserve">
     <value>Guardar configuración</value>
   </data>
+  <data name="SettingsControl.LoadRemoteLogosCheckBox.Content" xml:space="preserve">
+    <value>Cargar logotipos remotos para mostrarlos</value>
+  </data>
   <data name="SettingsControl.UseLocalPathsOnExportCheckBox.Content" xml:space="preserve">
     <value>Usar rutas de logotipos en caché al exportar</value>
   </data>

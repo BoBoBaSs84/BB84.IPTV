@@ -130,6 +130,11 @@ public static class LogEvents
 		/// The logo cache could not be read.
 		/// </summary>
 		public const int CacheRefreshFailed = 5004;
+
+		/// <summary>
+		/// A downloaded logo could not be read as an image.
+		/// </summary>
+		public const int RemoteLogoUnreadable = 5005;
 	}
 
 	/// <summary>

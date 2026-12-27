@@ -84,14 +84,14 @@
 									SelectedItem="{Binding SelectedEntry}"
 									Sorting="OnEntriesSorting">
 					<DataGrid.Columns>
-						<!-- Only cached logos are shown, a missing one stays empty. -->
+						<!-- Cached and local logos are shown, a remote one is loaded if the settings allow it. -->
 						<DataGridTemplateColumn Header="{x:Static p:Resources.PlaylistControl_LogoColumn_Header}"
 																		CanUserSort="False"
 																		Width="56"
 																		IsReadOnly="True">
 							<DataGridTemplateColumn.CellTemplate>
 								<DataTemplate x:DataType="models:IEntry">
-									<Image Source="{Binding Metadata.TvgLogo, Converter={x:Static conv:LogoImageConverter.Instance}}"
+									<Image m:LogoImage.Logo="{Binding Metadata.TvgLogo}"
 												 Height="32"
 												 Width="48"
 												 Stretch="Uniform"
@@ -277,7 +277,7 @@
 															IsVisible="{Binding SelectedEntryVisible}">
 						<StackPanel Margin="8"
 												Spacing="4">
-							<Image Source="{Binding SelectedEntryLogoPath, Converter={x:Static conv:LogoImageConverter.Instance}}"
+							<Image m:LogoImage.Logo="{Binding SelectedEntryLogo}"
 											 Height="64"
 											 Stretch="Uniform" />
 							<TextBlock Text="{x:Static p:Resources.PlaylistControl_LogoPathTextBlock_Text}"
