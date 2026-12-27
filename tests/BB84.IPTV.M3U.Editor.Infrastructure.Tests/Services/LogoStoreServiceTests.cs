@@ -23,13 +23,18 @@ public sealed class LogoStoreServiceTests
 	private readonly Mock<IPathService> _pathServiceMock = new();
 	private readonly LogoStoreService _sut;
 	private readonly string _logoDirectory;
+	private readonly string _customDirectory;
 
 	public LogoStoreServiceTests()
 	{
 		_logoDirectory = Path.Combine(Path.GetTempPath(), $"bb84-iptv-logos-{Guid.NewGuid():N}");
 		_ = Directory.CreateDirectory(_logoDirectory);
 
+		_customDirectory = _logoDirectory + "-custom";
+		_ = Directory.CreateDirectory(_customDirectory);
+
 		_pathServiceMock.SetupGet(x => x.LogoDirectory).Returns(_logoDirectory);
+		_pathServiceMock.SetupGet(x => x.CustomLogoDirectory).Returns(_customDirectory);
 
 		// The providers of the application are internal, so the real file system is wired by hand.
 		Mock<IFileProvider> fileProviderMock = new();
@@ -43,6 +48,9 @@ public sealed class LogoStoreServiceTests
 		Mock<IDirectoryProvider> directoryProviderMock = new();
 		directoryProviderMock.Setup(x => x.EnumerateFileSystemEntries(It.IsAny<string>())).Returns((string path) => Directory.EnumerateFileSystemEntries(path));
 		directoryProviderMock.Setup(x => x.Delete(It.IsAny<string>())).Callback((string path) => Directory.Delete(path));
+		directoryProviderMock.Setup(x => x.Exists(It.IsAny<string?>())).Returns((string? path) => Directory.Exists(path));
+		directoryProviderMock.Setup(x => x.EnumerateFiles(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<SearchOption>()))
+			.Returns((string path, string pattern, SearchOption option) => Directory.EnumerateFiles(path, pattern, option));
 
 		Mock<IProviderService> providerServiceMock = new();
 		providerServiceMock.SetupGet(x => x.File).Returns(fileProviderMock.Object);
@@ -57,6 +65,8 @@ public sealed class LogoStoreServiceTests
 	{
 		if (Directory.Exists(_logoDirectory))
 			Directory.Delete(_logoDirectory, true);
+		if (Directory.Exists(_customDirectory))
+			Directory.Delete(_customDirectory, true);
 	}
 
 	[TestMethod]
@@ -137,5 +147,62 @@ public sealed class LogoStoreServiceTests
 
 		Assert.AreEqual(1, deleted);
 		Assert.IsTrue(File.Exists(foreignPath));
+	}
+
+	[TestMethod]
+	public void ClearShouldKeepTheCustomLogos()
+	{
+		string customPath = WriteCustomLogo("DasErste.de", "das_erste_hd.png");
+
+		int deleted = _sut.Clear([customPath]);
+
+		Assert.AreEqual(0, deleted);
+		Assert.IsTrue(File.Exists(customPath));
+	}
+
+	[TestMethod]
+	public void GetCustomFilesShouldListTheFilesOfTheCustomDirectory()
+	{
+		string customPath = WriteCustomLogo("DasErste.de", "das_erste_hd.png");
+
+		IReadOnlyList<string> files = _sut.GetCustomFiles();
+
+		Assert.HasCount(1, files);
+		Assert.AreEqual(customPath, files[0]);
+		Assert.IsTrue(_sut.IsCustom(customPath));
+		Assert.IsFalse(_sut.IsCustom(Path.Combine(_logoDirectory, "ard.png")));
+	}
+
+	[TestMethod]
+	public void DeleteCustomShouldRemoveTheFileAndItsEmptyFolder()
+	{
+		string customPath = WriteCustomLogo("DasErste.de", "das_erste_hd.png");
+
+		bool deleted = _sut.DeleteCustom(customPath);
+
+		Assert.IsTrue(deleted);
+		Assert.IsFalse(File.Exists(customPath));
+		Assert.IsFalse(Directory.Exists(Path.GetDirectoryName(customPath)));
+		Assert.IsTrue(Directory.Exists(_customDirectory));
+	}
+
+	[TestMethod]
+	public void DeleteCustomShouldRefuseALogoOfTheCache()
+	{
+		string filePath = Path.Combine(_logoDirectory, "ard.png");
+		File.WriteAllBytes(filePath, [1, 2, 3]);
+
+		Assert.IsFalse(_sut.DeleteCustom(filePath));
+		Assert.IsTrue(File.Exists(filePath));
+	}
+
+	private string WriteCustomLogo(string folder, string fileName)
+	{
+		string directory = Path.Combine(_customDirectory, folder);
+		_ = Directory.CreateDirectory(directory);
+		string path = Path.Combine(directory, fileName);
+		File.WriteAllBytes(path, [1, 2, 3]);
+
+		return path;
 	}
 }

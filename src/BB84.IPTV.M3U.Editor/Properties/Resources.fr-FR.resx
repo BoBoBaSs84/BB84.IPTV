@@ -1218,4 +1218,19 @@
   <data name="PlaylistControl.MoveToButton.ToolTip" xml:space="preserve">
     <value>Déplacer les entrées sélectionnées en bloc vers la position (1 = première), inactif tant que la grille est triée</value>
   </data>
+  <data name="Enum.LogoCacheFilter.Custom" xml:space="preserve">
+    <value>Personnalisés</value>
+  </data>
+  <data name="PlaylistsControl.StoreRemoteLogosButton.Content" xml:space="preserve">
+    <value>Enregistrer logos</value>
+  </data>
+  <data name="PlaylistsControl.StoreRemoteLogosButton.ToolTip" xml:space="preserve">
+    <value>Enregistrer la playlist ouverte, télécharger ses logos distants et les enregistrer localement comme logos personnalisés</value>
+  </data>
+  <data name="LogoOverviewControl.DeleteCustomLogoButton.Content" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="LogoOverviewControl.DeleteCustomLogoButton.ToolTip" xml:space="preserve">
+    <value>Supprimer le logo personnalisé sélectionné</value>
+  </data>
 </root>

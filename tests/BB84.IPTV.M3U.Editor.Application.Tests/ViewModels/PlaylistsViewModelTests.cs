@@ -175,6 +175,56 @@ public sealed class PlaylistsViewModelTests
 	}
 
 	[TestMethod]
+	public async Task ImportCommandShouldStoreTheRemoteLogosWhenTheUserAgrees()
+	{
+		_fileDialogServiceMock.Setup(x => x.ShowOpenFileDialogAsync(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync("tv.m3u");
+		_playlistServiceMock.Setup(x => x.ImportAsync("tv.m3u", null, It.IsAny<CancellationToken>())).ReturnsAsync(2);
+		_playlistServiceMock.Setup(x => x.CountRemoteLogosToOfferAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(5);
+		_playlistServiceMock.Setup(x => x.StoreRemoteLogosAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync((4, 5));
+		_notificationServiceMock.Setup(x => x.ShowQuestionAsync(It.IsAny<string>())).ReturnsAsync(NotificationResult.Yes);
+
+		await _sut.ImportCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_playlistServiceMock.Verify(x => x.StoreRemoteLogosAsync(2, It.IsAny<CancellationToken>()), Times.Once);
+		_playlistServiceMock.Verify(x => x.LoadAsync(2, It.IsAny<CancellationToken>()), Times.Exactly(2), "The editor shows the stored files.");
+		_eventServiceMock.Verify(x => x.Publish(It.Is<PlaylistSavedEvent>(e => e.PlaylistId == 2)), Times.Once);
+	}
+
+	[TestMethod]
+	public async Task OpenAsyncShouldRememberWhenTheUserDeclinesToStoreRemoteLogos()
+	{
+		await _sut.LoadPlaylistsAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		_playlistServiceMock.Setup(x => x.CountRemoteLogosToOfferAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(2);
+		_notificationServiceMock.Setup(x => x.ShowQuestionAsync(It.IsAny<string>())).ReturnsAsync(NotificationResult.No);
+
+		_ = await _sut.OpenAsync(_sut.Playlists[0]).ConfigureAwait(false);
+
+		_playlistServiceMock.Verify(x => x.DeclineRemoteLogosAsync(1, It.IsAny<CancellationToken>()), Times.Once);
+		_playlistServiceMock.Verify(x => x.StoreRemoteLogosAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[TestMethod]
+	public async Task OpenAsyncShouldNotAskWithoutRemoteLogosToOffer()
+	{
+		await _sut.LoadPlaylistsAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_ = await _sut.OpenAsync(_sut.Playlists[0]).ConfigureAwait(false);
+
+		_notificationServiceMock.Verify(x => x.ShowQuestionAsync(It.IsAny<string>()), Times.Never);
+	}
+
+	[TestMethod]
+	public async Task StoreRemoteLogosCommandShouldSavePendingChangesFirst()
+	{
+		await OpenFirstWithChangesAsync(NotificationResult.None).ConfigureAwait(false);
+
+		await _sut.StoreRemoteLogosCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_playlistServiceMock.Verify(x => x.UpdateAsync(1, "First changed", It.IsAny<IPlaylist>(), It.IsAny<CancellationToken>()), Times.Once);
+		_playlistServiceMock.Verify(x => x.StoreRemoteLogosAsync(1, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[TestMethod]
 	public async Task ExportCommandShouldSavePendingChangesFirst()
 	{
 		await OpenFirstWithChangesAsync(NotificationResult.None).ConfigureAwait(false);

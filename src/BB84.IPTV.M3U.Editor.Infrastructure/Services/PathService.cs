@@ -39,6 +39,7 @@ internal sealed class PathService : IPathService
 		DatabaseFilePath = Path.Combine(DataDirectory, ApplicationPaths.DatabaseFileName);
 		SettingsFilePath = ApplicationPaths.SettingsFilePath;
 		LogoDirectory = Resolve(_settings.LogoDirectory, Path.Combine(DataDirectory, ApplicationPaths.LogoDirectoryName));
+		CustomLogoDirectory = Path.Combine(DataDirectory, ApplicationPaths.CustomLogoDirectoryName);
 		LogDirectory = Resolve(_settings.LogDirectory, Path.Combine(DataDirectory, ApplicationPaths.LogDirectoryName));
 	}
 
@@ -53,6 +54,9 @@ internal sealed class PathService : IPathService
 
 	/// <inheritdoc/>
 	public string LogoDirectory { get; }
+
+	/// <inheritdoc/>
+	public string CustomLogoDirectory { get; }
 
 	/// <inheritdoc/>
 	public string LogDirectory { get; }

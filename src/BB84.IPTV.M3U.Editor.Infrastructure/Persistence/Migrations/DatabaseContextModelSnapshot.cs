@@ -15,7 +15,7 @@ namespace BB84.IPTV.M3U.Editor.Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.12");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("BB84.IPTV.M3U.Editor.Domain.Entities.CatalogSyncEntity", b =>
                 {
@@ -427,6 +427,9 @@ namespace BB84.IPTV.M3U.Editor.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Refresh")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("RemoteLogosDeclined")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("UrlTvg")

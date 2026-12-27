@@ -9,6 +9,7 @@ using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Queries;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.Enumerators;
+using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.Common;
 using BB84.IPTV.M3U.Editor.Domain.Abstractions.Models;
@@ -26,13 +27,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Services;
 /// <param name="serviceScopeFactory">The scope factory used to resolve the scoped repository service per call.</param>
 /// <param name="providerService">The provider service used for file access.</param>
 /// <param name="serializerService">The serializer used to read and write M3U content.</param>
-/// <param name="logoService">The service that knows which logos are cached.</param>
+/// <param name="logoService">The service that knows which logos are cached and stores custom logos.</param>
+/// <param name="logoStoreService">The store that knows which paths are custom logos.</param>
 /// <param name="settings">The application settings, which say how a cached logo is exported.</param>
 internal sealed class PlaylistService(
 	IServiceScopeFactory serviceScopeFactory,
 	IProviderService providerService,
 	ISerializerService serializerService,
 	ILogoService logoService,
+	ILogoStoreService logoStoreService,
 	ApplicationSettings settings) : IPlaylistService
 {
 	public async Task<IPagedList<PlaylistSummaryResponse>> GetPlaylistsAsync(PlaylistSearchQuery? query = null, CancellationToken cancellationToken = default)
@@ -177,11 +180,86 @@ internal sealed class PlaylistService(
 		return true;
 	}
 
+	public async Task<int> CountRemoteLogosToOfferAsync(int id, CancellationToken cancellationToken = default)
+	{
+		using IServiceScope scope = serviceScopeFactory.CreateScope();
+		IRepositoryService repositoryService = GetRepositoryService(scope);
+
+		PlaylistEntity? entity = await repositoryService.Playlists
+			.GetByIdAsync(id, new Query<PlaylistEntity> { Include = [p => p.Entries] }, cancellationToken)
+			.ConfigureAwait(false);
+
+		return entity is null || entity.RemoteLogosDeclined
+			? 0
+			: entity.Entries.Count(entry => entry.TvgLogo.IsRemoteUrl());
+	}
+
+	public async Task DeclineRemoteLogosAsync(int id, CancellationToken cancellationToken = default)
+	{
+		using IServiceScope scope = serviceScopeFactory.CreateScope();
+		IRepositoryService repositoryService = GetRepositoryService(scope);
+
+		_ = await repositoryService.Playlists
+			.ExecuteUpdateAsync(id, setters => setters.SetProperty(p => p.RemoteLogosDeclined, true), cancellationToken)
+			.ConfigureAwait(false);
+	}
+
+	public async Task<(int Stored, int Total)> StoreRemoteLogosAsync(int id, CancellationToken cancellationToken = default)
+	{
+		using IServiceScope scope = serviceScopeFactory.CreateScope();
+		IRepositoryService repositoryService = GetRepositoryService(scope);
+
+		PlaylistEntity? entity = await repositoryService.Playlists
+			.GetByIdAsync(id, new Query<PlaylistEntity> { Include = [p => p.Entries], TrackChanges = true }, cancellationToken)
+			.ConfigureAwait(false);
+
+		if (entity is null)
+			return (0, 0);
+
+		List<IGrouping<string, PlaylistEntryEntity>> logos = [.. entity.Entries
+			.Where(entry => entry.TvgLogo.IsRemoteUrl())
+			.GroupBy(entry => entry.TvgLogo!, StringComparer.Ordinal)];
+
+		int stored = 0;
+
+		// The logos of a batch are downloaded at once, the entries are written on this thread afterwards.
+		foreach (IGrouping<string, PlaylistEntryEntity>[] batch in logos.Chunk(settings.Logo.MaxParallelDownloads))
+		{
+			string?[] paths = await Task
+				.WhenAll(batch.Select(logo => logoService.StoreCustomLogoAsync(
+					logo.Key,
+					logo.Select(entry => entry.TvgId).FirstOrDefault(tvgId => !string.IsNullOrWhiteSpace(tvgId)),
+					cancellationToken)))
+				.ConfigureAwait(false);
+
+			for (int index = 0; index < batch.Length; index++)
+			{
+				if (paths[index] is not { } path)
+					continue;
+
+				foreach (PlaylistEntryEntity entry in batch[index])
+					entry.TvgLogo = path;
+
+				stored++;
+			}
+		}
+
+		if (stored > 0)
+		{
+			_ = await repositoryService
+				.CommitChangesAsync(CancellationToken.None)
+				.ConfigureAwait(false);
+		}
+
+		return (stored, logos.Count);
+	}
+
 	/// <summary>
 	/// Points the <c>tvg-logo</c> of every entry whose logo is cached at the cached file.
 	/// </summary>
 	/// <remarks>
-	/// The playlist is the copy that was loaded for the export, the stored one keeps its URLs.
+	/// The playlist is the copy that was loaded for the export, the stored one keeps its URLs. A
+	/// custom logo is already a local path, it is only written in the configured path style.
 	/// </remarks>
 	/// <param name="playlist">The playlist that is about to be written.</param>
 	/// <param name="filePath">The file the playlist is written to, a relative path starts there.</param>
@@ -195,14 +273,18 @@ internal sealed class PlaylistService(
 			.GetPathsByUrlAsync(cancellationToken)
 			.ConfigureAwait(false);
 
-		if (pathsByUrl.Count is 0)
-			return;
-
 		string? directory = providerService.Path.GetDirectoryName(providerService.Path.GetFullPath(filePath));
 
 		foreach (EntryModel entry in playlist.Entries)
 		{
-			if (entry.Metadata.TvgLogo is not { } logo || !pathsByUrl.TryGetValue(logo, out string? localPath))
+			if (entry.Metadata.TvgLogo is not { } logo)
+				continue;
+
+			string? localPath = pathsByUrl.TryGetValue(logo, out string? cachedPath)
+				? cachedPath
+				: logoStoreService.IsCustom(logo) ? logo : null;
+
+			if (localPath is null)
 				continue;
 
 			entry.Metadata.TvgLogo = settings.Logo.ExportPathStyle is LogoPathStyle.Relative && directory is not null

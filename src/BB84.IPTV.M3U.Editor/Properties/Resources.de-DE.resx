@@ -1218,4 +1218,19 @@
   <data name="PlaylistControl.MoveToButton.ToolTip" xml:space="preserve">
     <value>Ausgewählte Einträge als Block an die Position verschieben (1 = erste), aus solange die Tabelle sortiert ist</value>
   </data>
+  <data name="Enum.LogoCacheFilter.Custom" xml:space="preserve">
+    <value>Eigene</value>
+  </data>
+  <data name="PlaylistsControl.StoreRemoteLogosButton.Content" xml:space="preserve">
+    <value>Logos speichern</value>
+  </data>
+  <data name="PlaylistsControl.StoreRemoteLogosButton.ToolTip" xml:space="preserve">
+    <value>Die offene Playlist speichern, ihre entfernten Logos herunterladen und lokal als eigene Logos speichern</value>
+  </data>
+  <data name="LogoOverviewControl.DeleteCustomLogoButton.Content" xml:space="preserve">
+    <value>Löschen</value>
+  </data>
+  <data name="LogoOverviewControl.DeleteCustomLogoButton.ToolTip" xml:space="preserve">
+    <value>Das ausgewählte eigene Logo löschen</value>
+  </data>
 </root>

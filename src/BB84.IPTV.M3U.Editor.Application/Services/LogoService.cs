@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Security.Cryptography;
+using System.Text;
 
 using BB84.EntityFrameworkCore.Repositories.Abstractions;
 using BB84.Eventing;
@@ -49,6 +50,11 @@ internal sealed class LogoService(
 	IEventService eventService,
 	ILogger<LogoService> logger) : ILogoService
 {
+	/// <summary>
+	/// The size a custom logo may have at most, a larger file is not a logo.
+	/// </summary>
+	internal const int MaxCustomLogoBytes = 5 * 1024 * 1024;
+
 	public async Task<LogoCacheStatusResponse> GetStatusAsync(CancellationToken cancellationToken = default)
 	{
 		using IServiceScope scope = serviceScopeFactory.CreateScope();
@@ -124,6 +130,9 @@ internal sealed class LogoService(
 	public async Task<IPagedList<LogoOptionResponse>> SearchLogosAsync(LogoSearchQuery query, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(query);
+
+		if (query.CacheState is LogoCacheFilter.Custom)
+			return SearchCustomLogos(query);
 
 		using IServiceScope scope = serviceScopeFactory.CreateScope();
 		IRepositoryService repositoryService = GetRepositoryService(scope);
@@ -244,6 +253,159 @@ internal sealed class LogoService(
 		eventService.Publish(new LogoCacheChangedEvent(0));
 
 		return deleted;
+	}
+
+	public async Task<string?> StoreCustomLogoAsync(string url, string? tvgId, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(url);
+
+		string message;
+
+		try
+		{
+			LogoDownloadResponse? download = await downloadService
+				.DownloadAsync(url, null, cancellationToken)
+				.ConfigureAwait(false);
+
+			if (download is null || download.Content.Length is 0)
+				message = Resources.CustomLogoDownloadFailed.FormatMessage(url);
+			else if (download.Content.Length > MaxCustomLogoBytes)
+				message = Resources.CustomLogoTooLarge.FormatMessage(url, MaxCustomLogoBytes / (1024 * 1024));
+			else if (!IsImage(download))
+				message = Resources.CustomLogoNotAnImage.FormatMessage(url);
+			else
+			{
+				string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(url)));
+				string folder = tvgId.TrimToNull() ?? hash[..12];
+
+				return await logoStoreService
+					.SaveCustomAsync(folder, BuildCustomFileName(url, download, hash), download.Content, cancellationToken)
+					.ConfigureAwait(false);
+			}
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			throw;
+		}
+		catch (Exception exception)
+		{
+			// Writing the file failed, e.g. the disk is full; the entry keeps its URL.
+			eventService.Publish(new ErrorOccuredEvent(Resources.CustomLogoSaveFailed.FormatMessage(url), exception));
+			return null;
+		}
+
+		eventService.Publish(new ErrorOccuredEvent(message));
+		return null;
+	}
+
+	public async Task<int> CountCustomLogoUsesAsync(string path, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+		using IServiceScope scope = serviceScopeFactory.CreateScope();
+		IRepositoryService repositoryService = GetRepositoryService(scope);
+
+		return await repositoryService.PlaylistEntries
+			.CountAsync(new Query<PlaylistEntryEntity> { Where = entry => entry.TvgLogo == path }, cancellationToken)
+			.ConfigureAwait(false);
+	}
+
+	public bool DeleteCustomLogo(string path)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+		bool deleted = logoStoreService.DeleteCustom(path);
+
+		if (deleted)
+			eventService.Publish(new LogoCacheChangedEvent(0));
+
+		return deleted;
+	}
+
+	/// <summary>
+	/// Searches the files of the custom-logo directory, the folder is the channel a logo is listed for.
+	/// </summary>
+	/// <remarks>
+	/// A folder is the full <c>tvg-id</c> of an entry, so a channel also matches the folders of its feeds.
+	/// </remarks>
+	private PagedList<LogoOptionResponse> SearchCustomLogos(LogoSearchQuery query)
+	{
+		string? channel = query.Channel.TrimToNull();
+		string? text = query.SearchText.TrimToNull();
+
+		List<LogoOptionResponse> logos = [.. logoStoreService.GetCustomFiles()
+			.Select(path => new LogoOptionResponse
+			{
+				Id = 0,
+				Channel = providerService.Path.GetFileName(providerService.Path.GetDirectoryName(path)) ?? string.Empty,
+				Format = providerService.Path.GetExtension(path)?.TrimStart('.').ToUpperInvariant(),
+				Url = path,
+				LocalPath = path,
+				IsCached = true,
+				IsCustom = true
+			})
+			.Where(logo => channel is null
+				|| string.Equals(logo.Channel, channel, StringComparison.OrdinalIgnoreCase)
+				|| logo.Channel.StartsWith($"{channel}@", StringComparison.OrdinalIgnoreCase))
+			.Where(logo => text is null || logo.Url.Contains(text, StringComparison.OrdinalIgnoreCase))
+			.OrderBy(logo => logo.Channel, StringComparer.OrdinalIgnoreCase)
+			.ThenBy(logo => logo.Url, StringComparer.OrdinalIgnoreCase)];
+
+		return new PagedList<LogoOptionResponse>(logos.Skip(query.Skip).Take(query.PageSize), logos.Count, query.PageNumber, query.PageSize);
+	}
+
+	/// <summary>
+	/// Indicates whether a download is an image, by the media type the server reported or, for a
+	/// server that reports none or a generic one, by the first bytes of the file.
+	/// </summary>
+	private static bool IsImage(LogoDownloadResponse download)
+		=> download.ContentType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) is true
+			|| SniffExtension(download.Content) is not null;
+
+	/// <summary>
+	/// Gets the extension of an image by its first bytes, <see langword="null"/> if it is none.
+	/// </summary>
+	private static string? SniffExtension(ReadOnlySpan<byte> content)
+	{
+		if (content.StartsWith((byte[])[0x89, 0x50, 0x4E, 0x47]))
+			return ".png";
+		if (content.StartsWith((byte[])[0xFF, 0xD8, 0xFF]))
+			return ".jpg";
+		if (content.StartsWith("GIF8"u8))
+			return ".gif";
+		if (content.Length > 12 && content.StartsWith("RIFF"u8) && content[8..12].SequenceEqual("WEBP"u8))
+			return ".webp";
+
+		return Encoding.UTF8.GetString(content[..Math.Min(content.Length, 256)]).Contains("<svg", StringComparison.OrdinalIgnoreCase)
+			? ".svg"
+			: null;
+	}
+
+	/// <summary>
+	/// Builds the file name of a custom logo: the last segment of the URL without its extension, a
+	/// short hash of the URL, so two URLs with the same file name do not share a file, and the
+	/// extension of what was downloaded.
+	/// </summary>
+	/// <remarks>
+	/// The extension follows the file, not the URL, because a local logo is read as an SVG or a
+	/// bitmap by its extension; a URL such as <c>logo.php?id=5</c> says nothing about that.
+	/// </remarks>
+	private string BuildCustomFileName(string url, LogoDownloadResponse download, string hash)
+	{
+		string name = providerService.Path.GetFileName(new Uri(url).AbsolutePath) ?? string.Empty;
+		string? urlExtension = providerService.Path.GetExtension(name);
+
+		if (!string.IsNullOrEmpty(urlExtension))
+			name = name[..^urlExtension.Length];
+
+		if (string.IsNullOrWhiteSpace(name))
+			name = "logo";
+
+		string extension = GetContentTypeExtension(download.ContentType)
+			?? SniffExtension(download.Content)
+			?? GetExtension(url, null, download.ContentType);
+
+		return $"{name}-{hash[..8]}{extension}";
 	}
 
 	/// <summary>
@@ -548,21 +710,25 @@ internal sealed class LogoService(
 	private string BuildFileName(LogoCandidate logo, string? contentType)
 	{
 		string name = string.IsNullOrWhiteSpace(logo.Feed) ? logo.Channel : $"{logo.Channel}@{logo.Feed}";
-		string extension = GetExtension(logo, contentType);
+		string extension = GetExtension(logo.Url, logo.Format, contentType);
 
 		return $"{name}-{logo.Id}{extension}";
 	}
 
-	private string GetExtension(LogoCandidate logo, string? contentType)
+	private string GetExtension(string url, string? format, string? contentType)
 	{
-		string? fromUrl = providerService.Path.GetExtension(new Uri(logo.Url, UriKind.RelativeOrAbsolute).IsAbsoluteUri
-			? new Uri(logo.Url).AbsolutePath
-			: logo.Url);
+		string? fromUrl = providerService.Path.GetExtension(new Uri(url, UriKind.RelativeOrAbsolute).IsAbsoluteUri
+			? new Uri(url).AbsolutePath
+			: url);
 
 		if (!string.IsNullOrWhiteSpace(fromUrl) && fromUrl.Length <= 5)
 			return fromUrl.ToLowerInvariant();
 
-		string? fromContentType = contentType?.Split(';')[0].Trim().ToLowerInvariant() switch
+		return GetContentTypeExtension(contentType) ?? (string.IsNullOrWhiteSpace(format) ? ".img" : $".{format.ToLowerInvariant()}");
+	}
+
+	private static string? GetContentTypeExtension(string? contentType)
+		=> contentType?.Split(';')[0].Trim().ToLowerInvariant() switch
 		{
 			"image/png" => ".png",
 			"image/jpeg" => ".jpg",
@@ -572,9 +738,6 @@ internal sealed class LogoService(
 			"image/svg+xml" => ".svg",
 			_ => null
 		};
-
-		return fromContentType ?? (string.IsNullOrWhiteSpace(logo.Format) ? ".img" : $".{logo.Format.ToLowerInvariant()}");
-	}
 
 	/// <summary>
 	/// Reduces the logos to the one that is used per channel.

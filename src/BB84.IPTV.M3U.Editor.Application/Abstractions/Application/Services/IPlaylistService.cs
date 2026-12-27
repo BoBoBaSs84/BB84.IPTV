@@ -85,4 +85,34 @@ public interface IPlaylistService
 	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
 	/// <returns><see langword="true"/> if the playlist was exported; <see langword="false"/> if it does not exist.</returns>
 	Task<bool> ExportAsync(int id, string filePath, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Counts the entries of a stored playlist whose <c>tvg-logo</c> is a remote URL, the ones the
+	/// user is offered to store locally.
+	/// </summary>
+	/// <param name="id">The identifier of the playlist.</param>
+	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
+	/// <returns>The number of entries, zero if the user declined the offer for this playlist or it does not exist.</returns>
+	Task<int> CountRemoteLogosToOfferAsync(int id, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Remembers that the user declined to store the remote logos of a stored playlist, so it is not
+	/// offered again.
+	/// </summary>
+	/// <param name="id">The identifier of the playlist.</param>
+	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
+	/// <returns>A task that represents the asynchronous operation.</returns>
+	Task DeclineRemoteLogosAsync(int id, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Downloads the remote logos of a stored playlist as custom logos and points the <c>tvg-logo</c>
+	/// of each entry at the stored file.
+	/// </summary>
+	/// <remarks>
+	/// Each distinct URL is downloaded once. An entry whose logo could not be stored keeps its URL.
+	/// </remarks>
+	/// <param name="id">The identifier of the playlist.</param>
+	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
+	/// <returns>The number of stored logos and the number of distinct remote logos.</returns>
+	Task<(int Stored, int Total)> StoreRemoteLogosAsync(int id, CancellationToken cancellationToken = default);
 }

@@ -20,40 +20,48 @@ namespace BB84.IPTV.M3U.Editor.Infrastructure.Services;
 /// <param name="providerService">The provider service used for file access.</param>
 internal sealed class LogoStoreService(IPathService pathService, IProviderService providerService) : ILogoStoreService
 {
-	public async Task<string> SaveAsync(string channel, string fileName, byte[] content, CancellationToken cancellationToken = default)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(channel);
-		ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
-		ArgumentNullException.ThrowIfNull(content);
-
-		string directory = providerService.Path.Combine(pathService.LogoDirectory, MakeSafe(channel));
-		_ = providerService.Directory.CreateDirectory(directory);
-
-		string filePath = providerService.Path.Combine(directory, MakeSafe(fileName));
-
-		await providerService.File
-			.WriteAllBytesAsync(filePath, content, cancellationToken)
-			.ConfigureAwait(false);
-
-		return filePath;
-	}
+	public Task<string> SaveAsync(string channel, string fileName, byte[] content, CancellationToken cancellationToken = default)
+		=> SaveToAsync(pathService.LogoDirectory, channel, fileName, content, cancellationToken);
 
 	public bool Exists(string? path)
 		=> !string.IsNullOrWhiteSpace(path) && providerService.File.Exists(path);
 
 	public bool Delete(string? path)
 	{
-		if (!Exists(path))
-			return false;
-
 		// A path of an earlier logo directory is none of our business any more.
-		string fullPath = providerService.Path.GetFullPath(path!);
-		string directory = providerService.Path.GetFullPath(pathService.LogoDirectory);
-
-		if (!fullPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+		if (!Exists(path) || !IsBelow(path!, pathService.LogoDirectory))
 			return false;
 
+		providerService.File.Delete(providerService.Path.GetFullPath(path!));
+
+		return true;
+	}
+
+	public Task<string> SaveCustomAsync(string folder, string fileName, byte[] content, CancellationToken cancellationToken = default)
+		=> SaveToAsync(pathService.CustomLogoDirectory, folder, fileName, content, cancellationToken);
+
+	public IReadOnlyList<string> GetCustomFiles()
+		=> providerService.Directory.Exists(pathService.CustomLogoDirectory)
+			? [.. providerService.Directory.EnumerateFiles(pathService.CustomLogoDirectory, "*", SearchOption.AllDirectories)]
+			: [];
+
+	public bool IsCustom(string? path)
+		=> !string.IsNullOrWhiteSpace(path) && IsBelow(path, pathService.CustomLogoDirectory);
+
+	public bool DeleteCustom(string? path)
+	{
+		if (!Exists(path) || !IsCustom(path))
+			return false;
+
+		string fullPath = providerService.Path.GetFullPath(path!);
 		providerService.File.Delete(fullPath);
+
+		// The folder goes once it is empty, the custom-logo directory itself always stays.
+		string? directory = providerService.Path.GetDirectoryName(fullPath);
+		if (directory is not null
+			&& IsBelow(directory, pathService.CustomLogoDirectory)
+			&& !providerService.Directory.EnumerateFileSystemEntries(directory).Any())
+			providerService.Directory.Delete(directory);
 
 		return true;
 	}
@@ -81,6 +89,35 @@ internal sealed class LogoStoreService(IPathService pathService, IProviderServic
 		}
 
 		return deleted;
+	}
+
+	private async Task<string> SaveToAsync(string root, string folder, string fileName, byte[] content, CancellationToken cancellationToken)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+		ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+		ArgumentNullException.ThrowIfNull(content);
+
+		string directory = providerService.Path.Combine(root, MakeSafe(folder));
+		_ = providerService.Directory.CreateDirectory(directory);
+
+		string filePath = providerService.Path.Combine(directory, MakeSafe(fileName));
+
+		await providerService.File
+			.WriteAllBytesAsync(filePath, content, cancellationToken)
+			.ConfigureAwait(false);
+
+		return filePath;
+	}
+
+	/// <summary>
+	/// Indicates whether <paramref name="path"/> lies below <paramref name="root"/>, not the root itself.
+	/// </summary>
+	private bool IsBelow(string path, string root)
+	{
+		string fullPath = providerService.Path.GetFullPath(path);
+		string directory = providerService.Path.GetFullPath(root);
+
+		return fullPath.StartsWith(directory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 	}
 
 	/// <summary>

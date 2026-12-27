@@ -411,4 +411,28 @@
   <data name="InvalidAttributeName" xml:space="preserve">
     <value>'{0}' cannot be set as an additional attribute, the key is not valid or has its own field.</value>
   </data>
+  <data name="StoreRemoteLogosQuestion" xml:space="preserve">
+    <value>{0} entries reference remote logos. Store them locally?</value>
+  </data>
+  <data name="RemoteLogosStored" xml:space="preserve">
+    <value>{0} of {1} remote logos stored locally.</value>
+  </data>
+  <data name="CustomLogoDownloadFailed" xml:space="preserve">
+    <value>The logo {0} could not be downloaded, the entry keeps its URL.</value>
+  </data>
+  <data name="CustomLogoTooLarge" xml:space="preserve">
+    <value>The logo {0} is larger than {1} MB, the entry keeps its URL.</value>
+  </data>
+  <data name="CustomLogoNotAnImage" xml:space="preserve">
+    <value>The file at {0} is not an image, the entry keeps its URL.</value>
+  </data>
+  <data name="CustomLogoSaveFailed" xml:space="preserve">
+    <value>The logo {0} could not be stored locally, the entry keeps its URL.</value>
+  </data>
+  <data name="DeleteCustomLogoQuestion" xml:space="preserve">
+    <value>Delete the custom logo {0}? {1} playlist entries use it; they no longer show a logo and their former URL cannot be restored.</value>
+  </data>
+  <data name="CustomLogoDeleted" xml:space="preserve">
+    <value>Custom logo {0} deleted.</value>
+  </data>
 </root>

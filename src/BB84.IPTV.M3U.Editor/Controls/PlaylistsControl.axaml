@@ -75,6 +75,12 @@
 									HorizontalContentAlignment="Center"
 									Margin="2"
 									Command="{Binding MergeCommand}" />
+					<Button Content="{x:Static p:Resources.PlaylistsControl_StoreRemoteLogosButton_Content}"
+									ToolTip.Tip="{x:Static p:Resources.PlaylistsControl_StoreRemoteLogosButton_ToolTip}"
+									HorizontalAlignment="Stretch"
+									HorizontalContentAlignment="Center"
+									Margin="2"
+									Command="{Binding StoreRemoteLogosCommand}" />
 				</UniformGrid>
 				<ListBox x:Name="PlaylistList"
 								 ItemsSource="{Binding Playlists}"

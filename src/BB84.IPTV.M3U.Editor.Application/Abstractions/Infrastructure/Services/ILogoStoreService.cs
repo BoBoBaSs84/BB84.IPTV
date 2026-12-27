@@ -51,4 +51,37 @@ public interface ILogoStoreService
 	/// <param name="paths">The full paths of the cached files the catalog knows.</param>
 	/// <returns>The number of deleted files.</returns>
 	int Clear(IEnumerable<string?> paths);
+
+	/// <summary>
+	/// Writes a custom logo to the custom-logo directory, replacing the file that is there.
+	/// </summary>
+	/// <param name="folder">The folder of the logo, the <c>tvg-id</c> of the entry or a hash of the URL.</param>
+	/// <param name="fileName">The name of the file, it is made safe for the file system.</param>
+	/// <param name="content">The downloaded file.</param>
+	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
+	/// <returns>The full path of the written file.</returns>
+	Task<string> SaveCustomAsync(string folder, string fileName, byte[] content, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Gets the files of the custom-logo directory.
+	/// </summary>
+	/// <returns>The full paths of the custom logos, empty if the directory does not exist.</returns>
+	IReadOnlyList<string> GetCustomFiles();
+
+	/// <summary>
+	/// Indicates whether <paramref name="path"/> lies in the custom-logo directory.
+	/// </summary>
+	/// <param name="path">The path to check.</param>
+	/// <returns><see langword="true"/> if the path is a custom logo.</returns>
+	bool IsCustom(string? path);
+
+	/// <summary>
+	/// Deletes one custom logo and the folder it leaves empty.
+	/// </summary>
+	/// <remarks>
+	/// A path outside the custom-logo directory is refused.
+	/// </remarks>
+	/// <param name="path">The full path of the file.</param>
+	/// <returns><see langword="true"/> if a file was deleted.</returns>
+	bool DeleteCustom(string? path);
 }

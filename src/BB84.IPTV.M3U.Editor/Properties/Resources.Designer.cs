@@ -943,6 +943,15 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Custom.
+        /// </summary>
+        public static string Enum_LogoCacheFilter_Custom {
+            get {
+                return ResourceManager.GetString("Enum.LogoCacheFilter.Custom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Not downloaded.
         /// </summary>
         public static string Enum_LogoCacheFilter_NotCached {
@@ -1623,6 +1632,24 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         public static string LogoOverviewControl_CountryColumn_Header {
             get {
                 return ResourceManager.GetString("LogoOverviewControl.CountryColumn.Header", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete.
+        /// </summary>
+        public static string LogoOverviewControl_DeleteCustomLogoButton_Content {
+            get {
+                return ResourceManager.GetString("LogoOverviewControl.DeleteCustomLogoButton.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the selected custom logo.
+        /// </summary>
+        public static string LogoOverviewControl_DeleteCustomLogoButton_ToolTip {
+            get {
+                return ResourceManager.GetString("LogoOverviewControl.DeleteCustomLogoButton.ToolTip", resourceCulture);
             }
         }
         
@@ -2955,6 +2982,24 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         public static string PlaylistsControl_SaveButton_ToolTip {
             get {
                 return ResourceManager.GetString("PlaylistsControl.SaveButton.ToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Store logos.
+        /// </summary>
+        public static string PlaylistsControl_StoreRemoteLogosButton_Content {
+            get {
+                return ResourceManager.GetString("PlaylistsControl.StoreRemoteLogosButton.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save the open playlist, download its remote logos and store them locally as custom logos.
+        /// </summary>
+        public static string PlaylistsControl_StoreRemoteLogosButton_ToolTip {
+            get {
+                return ResourceManager.GetString("PlaylistsControl.StoreRemoteLogosButton.ToolTip", resourceCulture);
             }
         }
         

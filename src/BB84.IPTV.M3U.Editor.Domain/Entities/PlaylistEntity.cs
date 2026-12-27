@@ -44,6 +44,12 @@ public sealed class PlaylistEntity : EntityBase
 	public string? AdditionalAttributes { get; set; }
 
 	/// <summary>
+	/// Gets or sets a value indicating whether the user declined to store the remote logos of the
+	/// playlist locally, so the playlist does not ask again when it is opened.
+	/// </summary>
+	public bool RemoteLogosDeclined { get; set; }
+
+	/// <summary>
 	/// Gets or sets the entries of the playlist, ordered by <see cref="PlaylistEntryEntity.Position"/>.
 	/// </summary>
 	public ICollection<PlaylistEntryEntity> Entries { get; set; } = [];

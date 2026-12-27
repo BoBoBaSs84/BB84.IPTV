@@ -37,6 +37,16 @@ public interface IPathService
 	string LogoDirectory { get; }
 
 	/// <summary>
+	/// The directory that holds the custom logos, the remote logos of a playlist that were stored
+	/// locally, one folder per <c>tvg-id</c>.
+	/// </summary>
+	/// <remarks>
+	/// The directory is separate from <see cref="LogoDirectory"/>, so clearing the logo cache or
+	/// creating the database does not delete a custom logo.
+	/// </remarks>
+	string CustomLogoDirectory { get; }
+
+	/// <summary>
 	/// The directory that holds the log files.
 	/// </summary>
 	string LogDirectory { get; }

@@ -412,4 +412,28 @@
   <data name="InvalidAttributeName" xml:space="preserve">
     <value>«{0}» non può essere impostato come attributo aggiuntivo, la chiave non è valida o ha un proprio campo.</value>
   </data>
+  <data name="StoreRemoteLogosQuestion" xml:space="preserve">
+    <value>{0} voci fanno riferimento a loghi remoti. Salvarli in locale?</value>
+  </data>
+  <data name="RemoteLogosStored" xml:space="preserve">
+    <value>{0} di {1} loghi remoti salvati in locale.</value>
+  </data>
+  <data name="CustomLogoDownloadFailed" xml:space="preserve">
+    <value>Impossibile scaricare il logo {0}, la voce mantiene il suo URL.</value>
+  </data>
+  <data name="CustomLogoTooLarge" xml:space="preserve">
+    <value>Il logo {0} supera {1} MB, la voce mantiene il suo URL.</value>
+  </data>
+  <data name="CustomLogoNotAnImage" xml:space="preserve">
+    <value>Il file in {0} non è un'immagine, la voce mantiene il suo URL.</value>
+  </data>
+  <data name="CustomLogoSaveFailed" xml:space="preserve">
+    <value>Impossibile salvare in locale il logo {0}, la voce mantiene il suo URL.</value>
+  </data>
+  <data name="DeleteCustomLogoQuestion" xml:space="preserve">
+    <value>Eliminare il logo personalizzato {0}? {1} voci di playlist lo usano; non mostreranno più un logo e il loro URL precedente non può essere ripristinato.</value>
+  </data>
+  <data name="CustomLogoDeleted" xml:space="preserve">
+    <value>Logo personalizzato {0} eliminato.</value>
+  </data>
 </root>

@@ -412,4 +412,28 @@
   <data name="InvalidAttributeName" xml:space="preserve">
     <value>„{0}“ kann nicht als zusätzliches Attribut gesetzt werden, der Schlüssel ist ungültig oder hat ein eigenes Feld.</value>
   </data>
+  <data name="StoreRemoteLogosQuestion" xml:space="preserve">
+    <value>{0} Einträge verweisen auf entfernte Logos. Sollen sie lokal gespeichert werden?</value>
+  </data>
+  <data name="RemoteLogosStored" xml:space="preserve">
+    <value>{0} von {1} entfernten Logos lokal gespeichert.</value>
+  </data>
+  <data name="CustomLogoDownloadFailed" xml:space="preserve">
+    <value>Das Logo {0} konnte nicht heruntergeladen werden, der Eintrag behält seine URL.</value>
+  </data>
+  <data name="CustomLogoTooLarge" xml:space="preserve">
+    <value>Das Logo {0} ist größer als {1} MB, der Eintrag behält seine URL.</value>
+  </data>
+  <data name="CustomLogoNotAnImage" xml:space="preserve">
+    <value>Die Datei unter {0} ist kein Bild, der Eintrag behält seine URL.</value>
+  </data>
+  <data name="CustomLogoSaveFailed" xml:space="preserve">
+    <value>Das Logo {0} konnte nicht lokal gespeichert werden, der Eintrag behält seine URL.</value>
+  </data>
+  <data name="DeleteCustomLogoQuestion" xml:space="preserve">
+    <value>Das eigene Logo {0} löschen? {1} Playlist-Einträge verwenden es; sie zeigen dann kein Logo mehr, und ihre frühere URL lässt sich nicht wiederherstellen.</value>
+  </data>
+  <data name="CustomLogoDeleted" xml:space="preserve">
+    <value>Eigenes Logo {0} gelöscht.</value>
+  </data>
 </root>
