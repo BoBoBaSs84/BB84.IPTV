@@ -27,7 +27,7 @@ namespace BB84.IPTV.M3U.Editor.Application.Services;
 /// </summary>
 /// <param name="serviceScopeFactory">The scope factory used to resolve the scoped repository service per call.</param>
 /// <param name="playlistService">The service that loads the playlists.</param>
-/// <param name="channelsXmlSerializer">The serializer that writes the <c>channels.xml</c>.</param>
+/// <param name="channelsXmlSerializer">The serializer that writes and reads the <c>channels.xml</c>.</param>
 /// <param name="providerService">The provider service used for file access.</param>
 internal sealed class GuideService(
 	IServiceScopeFactory serviceScopeFactory,
@@ -135,6 +135,17 @@ internal sealed class GuideService(
 			.ConfigureAwait(false);
 
 		return toWrite.Count(mapping => mapping.IsComplete);
+	}
+
+	public async Task<IReadOnlyList<Channel>> ReadChannelsAsync(string filePath, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+		string content = await providerService.File
+			.ReadAllTextAsync(filePath, cancellationToken)
+			.ConfigureAwait(false);
+
+		return channelsXmlSerializer.Deserialize(content);
 	}
 
 	public async Task<IReadOnlyList<GuideOptionResponse>> GetOptionsAsync(string channel, string? feed = null, CancellationToken cancellationToken = default)

@@ -16,6 +16,7 @@ using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
+using BB84.IPTV.M3U.Editor.Domain.Models;
 using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
@@ -395,6 +396,76 @@ public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 	}
 
 	/// <summary>
+	/// Fills the rows from a <c>channels.xml</c>, they are stored with the next save.
+	/// </summary>
+	/// <remarks>
+	/// A channel matches a row by its XMLTV identifier, otherwise by its name; when several channels
+	/// match a row, the first one of the file wins. A channel without a site or a site identifier
+	/// is skipped, so it cannot empty a row.
+	/// </remarks>
+	[ActionCommand(CanExecute = nameof(CanExport), ExceptionHandler = nameof(OnError))]
+	private async Task ImportAsync()
+	{
+		string? filePath = await _fileDialogService
+			.ShowOpenFileDialogAsync(ChannelsFilter, Resources.GuideImportTitle)
+			.ConfigureAwait(true);
+
+		if (filePath is null)
+			return;
+
+		IsBusy = true;
+
+		try
+		{
+			IReadOnlyList<Channel> channels = await _guideService
+				.ReadChannelsAsync(filePath)
+				.ConfigureAwait(true);
+
+			Dictionary<string, Channel> byXmltvId = new(StringComparer.OrdinalIgnoreCase);
+			Dictionary<string, Channel> byName = new(StringComparer.OrdinalIgnoreCase);
+
+			foreach (Channel channel in channels)
+			{
+				// The file is read as it is, a required attribute it leaves out comes back as null.
+				if (string.IsNullOrWhiteSpace(channel.Site) || string.IsNullOrWhiteSpace(channel.SiteId))
+					continue;
+
+				if (!string.IsNullOrWhiteSpace(channel.XmltvId))
+					byXmltvId.TryAdd(channel.XmltvId.Trim(), channel);
+
+				if (!string.IsNullOrWhiteSpace(channel.Value))
+					byName.TryAdd(channel.Value.Trim(), channel);
+			}
+
+			HashSet<Channel> used = [];
+			int filled = 0;
+
+			foreach (GuideMappingViewModel row in Mappings)
+			{
+				if (FindChannel(row, byXmltvId, byName) is not { } channel)
+					continue;
+
+				row.Apply(channel);
+				used.Add(channel);
+				filled++;
+			}
+
+			StatusMessage = Resources.GuideImported.FormatMessage(filled, channels.Count - used.Count, filePath);
+			PublishStatus(StatusMessage);
+		}
+		finally
+		{
+			IsBusy = false;
+		}
+	}
+
+	private static Channel? FindChannel(GuideMappingViewModel row, Dictionary<string, Channel> byXmltvId, Dictionary<string, Channel> byName)
+		=> Find(byXmltvId, row.XmltvId) ?? Find(byXmltvId, row.EntryKey) ?? Find(byName, row.Title) ?? Find(byName, row.DisplayName);
+
+	private static Channel? Find(Dictionary<string, Channel> channels, string? key)
+		=> !string.IsNullOrWhiteSpace(key) && channels.TryGetValue(key.Trim(), out Channel? channel) ? channel : null;
+
+	/// <summary>
 	/// Loads the sites the program guides are grabbed from, once per screen unless a fresh read is
 	/// asked for.
 	/// </summary>
@@ -585,6 +656,7 @@ public sealed partial class GuideViewModel : ViewModelBase, INavigateable
 	{
 		_saveCommand?.RaiseCanExecuteChanged();
 		_exportCommand?.RaiseCanExecuteChanged();
+		_importCommand?.RaiseCanExecuteChanged();
 		_applyOptionCommand?.RaiseCanExecuteChanged();
 		_applySiteChannelCommand?.RaiseCanExecuteChanged();
 		_refreshSitesCommand?.RaiseCanExecuteChanged();

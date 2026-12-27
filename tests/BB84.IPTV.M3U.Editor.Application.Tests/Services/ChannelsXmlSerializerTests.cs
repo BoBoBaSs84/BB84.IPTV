@@ -5,6 +5,7 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.Services;
+using BB84.IPTV.M3U.Editor.Domain.Models;
 
 namespace BB84.IPTV.M3U.Editor.Application.Tests.Services;
 
@@ -92,6 +93,64 @@ public sealed class ChannelsXmlSerializerTests
 	[TestMethod]
 	public void ShouldThrowWithoutMappings()
 		=> _ = Assert.ThrowsExactly<ArgumentNullException>(() => _sut.Serialize(null!));
+
+	[TestMethod]
+	public void DeserializeShouldReadTheChannelsInTheOrderOfTheFile()
+	{
+		const string xml = """
+			<?xml version="1.0" encoding="UTF-8"?>
+			<channels>
+			  <channel site="magentatv.de" lang="de" xmltv_id="DasErste.de@HD" site_id="12345">Das Erste HD</channel>
+			  <channel site="example.com" site_id="7" xmltv_id="ZDF.de">ZDF</channel>
+			</channels>
+			""";
+
+		IReadOnlyList<Channel> channels = _sut.Deserialize(xml);
+
+		Assert.HasCount(2, channels);
+		Assert.AreEqual("magentatv.de", channels[0].Site);
+		Assert.AreEqual("12345", channels[0].SiteId);
+		Assert.AreEqual("de", channels[0].Lang);
+		Assert.AreEqual("DasErste.de@HD", channels[0].XmltvId);
+		Assert.AreEqual("Das Erste HD", channels[0].Value);
+		Assert.IsNull(channels[1].Lang, "The language is optional.");
+	}
+
+	[TestMethod]
+	public void DeserializeShouldReadWhatSerializeWrote()
+	{
+		IReadOnlyList<Channel> channels = _sut.Deserialize(_sut.Serialize([CreateMapping(displayName: "Rock & Pop <HD>")]));
+
+		Channel channel = Assert.ContainsSingle(channels);
+		Assert.AreEqual("example.com", channel.Site);
+		Assert.AreEqual("123", channel.SiteId);
+		Assert.AreEqual("de", channel.Lang);
+		Assert.AreEqual("DasErste.de", channel.XmltvId);
+		Assert.AreEqual("Rock & Pop <HD>", channel.Value);
+	}
+
+	[TestMethod]
+	public void DeserializeShouldReadAnEmptyRoot()
+		=> Assert.IsEmpty(_sut.Deserialize("<channels />"));
+
+	[TestMethod]
+	[DataRow("not xml at all")]
+	[DataRow("<channels><channel site=\"a\">")]
+	[DataRow("<tv><channel id=\"a\" /></tv>")]
+	public void DeserializeShouldRejectWhatIsNotAChannelsFile(string content)
+		=> _ = Assert.ThrowsExactly<InvalidDataException>(() => _sut.Deserialize(content));
+
+	[TestMethod]
+	public void DeserializeShouldRejectADocumentTypeDefinition()
+	{
+		const string xml = """
+			<?xml version="1.0"?>
+			<!DOCTYPE channels [<!ENTITY name "Das Erste">]>
+			<channels><channel site="a" site_id="1" xmltv_id="b">&name;</channel></channels>
+			""";
+
+		_ = Assert.ThrowsExactly<InvalidDataException>(() => _sut.Deserialize(xml));
+	}
 
 	private static GuideMappingResponse CreateMapping(
 		string? site = "example.com",

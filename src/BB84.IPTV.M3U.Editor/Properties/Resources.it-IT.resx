@@ -228,6 +228,9 @@
   <data name="GuideControl.ExportButton.Content" xml:space="preserve">
     <value>Esporta channels.xml</value>
   </data>
+  <data name="GuideControl.ImportButton.Content" xml:space="preserve">
+    <value>Importa channels.xml</value>
+  </data>
   <data name="GuideOverviewControl.CountryColumn.Header" xml:space="preserve">
     <value>Paese</value>
   </data>
@@ -284,6 +287,9 @@
   </data>
   <data name="GuideControl.ExportButton.ToolTip" xml:space="preserve">
     <value>Scrivere il channels.xml letto dal grabber EPG di iptv-org</value>
+  </data>
+  <data name="GuideControl.ImportButton.ToolTip" xml:space="preserve">
+    <value>Compilare le associazioni da un channels.xml, abbinate per ID XMLTV o nome</value>
   </data>
   <data name="GuideControl.MappingGroupBox.Header" xml:space="preserve">
     <value>Voci</value>

@@ -448,6 +448,24 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} entries filled from &apos;{2}&apos;, {1} channels matched no entry..
+        /// </summary>
+        public static string GuideImported {
+            get {
+                return ResourceManager.GetString("GuideImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import channels.xml.
+        /// </summary>
+        public static string GuideImportTitle {
+            get {
+                return ResourceManager.GetString("GuideImportTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} mappings saved..
         /// </summary>
         public static string GuideMappingsSaved {

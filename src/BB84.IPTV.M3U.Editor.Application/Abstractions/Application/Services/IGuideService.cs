@@ -6,6 +6,7 @@
 using BB84.IPTV.M3U.Editor.Application.Contracts.Queries;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.Features;
+using BB84.IPTV.M3U.Editor.Domain.Models;
 
 namespace BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 
@@ -45,6 +46,15 @@ public interface IGuideService
 	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
 	/// <returns>The number of written channels.</returns>
 	Task<int> ExportAsync(int playlistId, string filePath, IEnumerable<GuideMappingResponse>? mappings = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reads the channels of a <c>channels.xml</c>, in the order of the file.
+	/// </summary>
+	/// <param name="filePath">The path of the file to read.</param>
+	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
+	/// <returns>The channels of the file.</returns>
+	/// <exception cref="InvalidDataException">Thrown if the file is not a valid <c>channels.xml</c>.</exception>
+	Task<IReadOnlyList<Channel>> ReadChannelsAsync(string filePath, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Gets the guides the catalog knows for a channel, the ones of the feed first.
