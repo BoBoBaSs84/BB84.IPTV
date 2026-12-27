@@ -240,6 +240,12 @@
   <data name="GuideExported" xml:space="preserve">
     <value>{0} channels written to &apos;{1}&apos;.</value>
   </data>
+  <data name="GuideImportTitle" xml:space="preserve">
+    <value>Import channels.xml</value>
+  </data>
+  <data name="GuideImported" xml:space="preserve">
+    <value>{0} entries filled from &apos;{2}&apos;, {1} channels matched no entry.</value>
+  </data>
   <data name="GuideMappingStatus" xml:space="preserve">
     <value>{0} of {1} entries can be grabbed.</value>
   </data>

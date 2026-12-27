@@ -229,6 +229,9 @@
   <data name="GuideControl.ExportButton.Content" xml:space="preserve">
     <value>Export channels.xml</value>
   </data>
+  <data name="GuideControl.ImportButton.Content" xml:space="preserve">
+    <value>Import channels.xml</value>
+  </data>
   <data name="GuideOverviewControl.CountryColumn.Header" xml:space="preserve">
     <value>Country</value>
   </data>
@@ -285,6 +288,9 @@
   </data>
   <data name="GuideControl.ExportButton.ToolTip" xml:space="preserve">
     <value>Write the channels.xml the iptv-org EPG grabber reads</value>
+  </data>
+  <data name="GuideControl.ImportButton.ToolTip" xml:space="preserve">
+    <value>Fill the mappings from a channels.xml, matched by XMLTV id or name</value>
   </data>
   <data name="GuideControl.MappingGroupBox.Header" xml:space="preserve">
     <value>Entries</value>

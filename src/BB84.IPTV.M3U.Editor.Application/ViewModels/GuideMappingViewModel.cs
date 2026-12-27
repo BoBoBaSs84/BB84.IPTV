@@ -5,6 +5,7 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.ViewModels.Base;
+using BB84.IPTV.M3U.Editor.Domain.Models;
 using BB84.SourceGenerators.Attributes;
 
 namespace BB84.IPTV.M3U.Editor.Application.ViewModels;
@@ -107,6 +108,25 @@ public sealed partial class GuideMappingViewModel : ViewModelBase
 		Site = option.Site;
 		SiteId = option.SiteId;
 		Lang = option.Lang;
+	}
+
+	/// <summary>
+	/// Takes the site, the site identifier, the language, the XMLTV identifier and the name of a
+	/// channel of a <c>channels.xml</c>; a blank name keeps the display name of the row.
+	/// </summary>
+	/// <param name="channel">The channel that matched the row.</param>
+	public void Apply(Channel channel)
+	{
+		ArgumentNullException.ThrowIfNull(channel);
+
+		// The file is read as it is, an attribute it leaves out comes back as null.
+		Site = channel.Site?.Trim();
+		SiteId = channel.SiteId?.Trim();
+		Lang = channel.Lang?.Trim();
+		XmltvId = channel.XmltvId?.Trim();
+
+		if (!string.IsNullOrWhiteSpace(channel.Value))
+			DisplayName = channel.Value.Trim();
 	}
 
 	/// <summary>

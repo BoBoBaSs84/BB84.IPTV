@@ -8,8 +8,10 @@ using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Queries;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
+using BB84.IPTV.M3U.Editor.Application.Extensions;
 using BB84.IPTV.M3U.Editor.Application.Features;
 using BB84.IPTV.M3U.Editor.Application.ViewModels;
+using BB84.IPTV.M3U.Editor.Domain.Models;
 
 using Moq;
 
@@ -277,11 +279,134 @@ public sealed class GuideViewModelTests
 	}
 
 	[TestMethod]
+	public async Task ImportCommandShouldFillTheMatchedRowsWithoutSaving()
+	{
+		SetupImport(
+			CreateChannel("file.example", "9", "en", "DasErste.de", "Das Erste HD"),
+			CreateChannel("camera.example", "1", null, "Camera.local", "Local camera"),
+			CreateChannel("other.example", "2", "de", "Nobody.de", "Nobody"));
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		await _sut.ImportCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		GuideMappingViewModel byXmltvId = _sut.Mappings[0];
+		Assert.AreEqual("file.example", byXmltvId.Site);
+		Assert.AreEqual("9", byXmltvId.SiteId);
+		Assert.AreEqual("en", byXmltvId.Lang);
+		Assert.AreEqual("DasErste.de", byXmltvId.XmltvId);
+		Assert.AreEqual("Das Erste HD", byXmltvId.DisplayName);
+
+		GuideMappingViewModel byName = _sut.Mappings[1];
+		Assert.AreEqual("camera.example", byName.Site);
+		Assert.AreEqual("1", byName.SiteId);
+		Assert.IsNull(byName.Lang);
+		Assert.AreEqual("Camera.local", byName.XmltvId);
+
+		Assert.IsTrue(_sut.IsDirty, "The rows are stored with the next save.");
+		Assert.AreEqual(Properties.Resources.GuideImported.FormatMessage(2, 1, ImportPath), _sut.StatusMessage);
+		_fileDialogServiceMock.Verify(x => x.ShowOpenFileDialogAsync(GuideViewModel.ChannelsFilter, It.IsAny<string>()), Times.Once);
+		_guideServiceMock.Verify(x => x.SaveMappingsAsync(It.IsAny<int>(), It.IsAny<IEnumerable<GuideMappingResponse>>(), It.IsAny<CancellationToken>()), Times.Never);
+	}
+
+	[TestMethod]
+	public async Task ImportCommandShouldTakeTheFirstChannelThatMatchesARow()
+	{
+		SetupImport(
+			CreateChannel("first.example", "1", "de", "DasErste.de", "Das Erste"),
+			CreateChannel("second.example", "2", "de", "DasErste.de", "Das Erste"));
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		await _sut.ImportCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.AreEqual("first.example", _sut.Mappings[0].Site);
+		Assert.AreEqual(Properties.Resources.GuideImported.FormatMessage(1, 1, ImportPath), _sut.StatusMessage);
+	}
+
+	[TestMethod]
+	public async Task ImportCommandShouldKeepTheNameAndTheRowsNoChannelMatches()
+	{
+		SetupImport(CreateChannel("file.example", "9", "en", "DasErste.de", "  "));
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		await _sut.ImportCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.AreEqual("file.example", _sut.Mappings[0].Site);
+		Assert.AreEqual("Das Erste", _sut.Mappings[0].DisplayName, "A blank name keeps the one of the row.");
+		Assert.IsNull(_sut.Mappings[1].Site);
+		Assert.IsNull(_sut.Mappings[1].XmltvId);
+	}
+
+	[TestMethod]
+	public async Task ImportCommandShouldSkipAChannelWithoutASite()
+	{
+		Channel incomplete = CreateChannel("file.example", "9", "en", "DasErste.de", "Das Erste");
+		incomplete.Site = null!;
+		SetupImport(incomplete);
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		await _sut.ImportCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.AreEqual("example.com", _sut.Mappings[0].Site, "An incomplete channel must not empty the row.");
+		Assert.IsFalse(_sut.IsDirty);
+		Assert.AreEqual(Properties.Resources.GuideImported.FormatMessage(0, 1, ImportPath), _sut.StatusMessage);
+	}
+
+	[TestMethod]
+	public async Task ImportCommandShouldDoNothingWhenTheDialogIsCancelled()
+	{
+		_fileDialogServiceMock.Setup(x => x.ShowOpenFileDialogAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.ReturnsAsync((string?)null);
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		await _sut.ImportCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_guideServiceMock.Verify(x => x.ReadChannelsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+		Assert.IsFalse(_sut.IsDirty);
+	}
+
+	[TestMethod]
+	public async Task ImportCommandShouldReportAnInvalidFileAndChangeNothing()
+	{
+		_fileDialogServiceMock.Setup(x => x.ShowOpenFileDialogAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.ReturnsAsync(ImportPath);
+		_guideServiceMock.Setup(x => x.ReadChannelsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+			.ThrowsAsync(new InvalidDataException("broken"));
+
+		await _sut.LoadAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		await _sut.ImportCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_eventServiceMock.Verify(x => x.Publish(It.IsAny<Application.Events.ErrorOccuredEvent>()), Times.Once);
+		Assert.AreEqual("example.com", _sut.Mappings[0].Site);
+		Assert.IsFalse(_sut.IsDirty);
+		Assert.IsFalse(_sut.IsBusy);
+	}
+
+	[TestMethod]
 	public void TheCommandsShouldNeedMappings()
 	{
 		Assert.IsFalse(_sut.SaveCommand.CanExecute());
 		Assert.IsFalse(_sut.ExportCommand.CanExecute());
+		Assert.IsFalse(_sut.ImportCommand.CanExecute());
 	}
+
+	private const string ImportPath = "/tmp/channels.xml";
+
+	private void SetupImport(params Channel[] channels)
+	{
+		_fileDialogServiceMock.Setup(x => x.ShowOpenFileDialogAsync(It.IsAny<string>(), It.IsAny<string>()))
+			.ReturnsAsync(ImportPath);
+		_guideServiceMock.Setup(x => x.ReadChannelsAsync(ImportPath, It.IsAny<CancellationToken>()))
+			.ReturnsAsync(channels);
+	}
+
+	private static Channel CreateChannel(string site, string siteId, string? lang, string xmltvId, string name) => new()
+	{
+		Site = site,
+		SiteId = siteId,
+		Lang = lang,
+		XmltvId = xmltvId,
+		Value = name
+	};
 
 	[TestMethod]
 	public async Task LoadAndReportAsyncShouldReportAFailureInsteadOfThrowing()

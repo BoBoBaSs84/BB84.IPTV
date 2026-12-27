@@ -37,6 +37,10 @@
 									ToolTip.Tip="{x:Static p:Resources.GuideControl_ExportButton_ToolTip}"
 									Margin="4"
 									Command="{Binding ExportCommand}" />
+					<Button Content="{x:Static p:Resources.GuideControl_ImportButton_Content}"
+									ToolTip.Tip="{x:Static p:Resources.GuideControl_ImportButton_ToolTip}"
+									Margin="4"
+									Command="{Binding ImportCommand}" />
 				</WrapPanel>
 				<TextBlock Text="{Binding StatusMessage}"
 									 Foreground="#888"

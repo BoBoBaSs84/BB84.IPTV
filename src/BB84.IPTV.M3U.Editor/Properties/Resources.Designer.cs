@@ -1141,6 +1141,24 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Import channels.xml.
+        /// </summary>
+        public static string GuideControl_ImportButton_Content {
+            get {
+                return ResourceManager.GetString("GuideControl.ImportButton.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fill the mappings from a channels.xml, matched by XMLTV id or name.
+        /// </summary>
+        public static string GuideControl_ImportButton_ToolTip {
+            get {
+                return ResourceManager.GetString("GuideControl.ImportButton.ToolTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Feed.
         /// </summary>
         public static string GuideControl_FeedColumn_Header {

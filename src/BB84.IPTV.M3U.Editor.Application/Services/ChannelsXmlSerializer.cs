@@ -14,7 +14,7 @@ using BB84.IPTV.M3U.Editor.Domain.Models;
 namespace BB84.IPTV.M3U.Editor.Application.Services;
 
 /// <summary>
-/// Writes the <c>channels.xml</c> the iptv-org EPG grabber reads.
+/// Writes and reads the <c>channels.xml</c> the iptv-org EPG grabber reads.
 /// </summary>
 /// <remarks>
 /// The format is the one documented by iptv-org/epg: a <c>channels</c> root with one
@@ -30,6 +30,13 @@ internal sealed class ChannelsXmlSerializer : IChannelsXmlSerializer
 		IndentChars = "  ",
 		NewLineChars = "\n",
 		OmitXmlDeclaration = false
+	};
+
+	// The file comes from the user, so no DTD and no external resources are read.
+	private static readonly XmlReaderSettings ReaderSettings = new()
+	{
+		DtdProcessing = DtdProcessing.Prohibit,
+		XmlResolver = null
 	};
 
 	public string Serialize(IEnumerable<GuideMappingResponse> mappings)
@@ -55,5 +62,19 @@ internal sealed class ChannelsXmlSerializer : IChannelsXmlSerializer
 		}
 
 		return channels.ToXml(settings: WriterSettings);
+	}
+
+	public IReadOnlyList<Channel> Deserialize(string content)
+	{
+		ArgumentNullException.ThrowIfNull(content);
+
+		try
+		{
+			return content.FromXml<Channels>(ReaderSettings)?.Items ?? [];
+		}
+		catch (Exception exception) when (exception is InvalidOperationException or XmlException)
+		{
+			throw new InvalidDataException("The file is not a valid channels.xml file.", exception);
+		}
 	}
 }

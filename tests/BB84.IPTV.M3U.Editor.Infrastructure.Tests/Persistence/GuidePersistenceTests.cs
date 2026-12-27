@@ -191,6 +191,23 @@ public sealed class GuidePersistenceTests
 	}
 
 	[TestMethod]
+	public async Task ReadChannelsAsyncShouldReadWhatExportAsyncWrote()
+	{
+		string filePath = Path.Combine(_directory, "channels.xml");
+		_ = await _sut.ExportAsync(_playlistId, filePath, cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+
+		IReadOnlyList<Channel> channels = await _sut.ReadChannelsAsync(filePath, TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.HasCount(2, channels);
+		Assert.AreEqual("example.com", channels[0].Site);
+		Assert.AreEqual("100", channels[0].SiteId);
+		Assert.AreEqual("de", channels[0].Lang);
+		Assert.AreEqual("DasErste.de", channels[0].XmltvId);
+		Assert.AreEqual("Das Erste", channels[0].Value);
+		Assert.AreEqual("200", channels[1].SiteId);
+	}
+
+	[TestMethod]
 	public async Task GetMappingsAsyncShouldCarryTheChannelOfTheEntry()
 	{
 		IReadOnlyList<GuideMappingResponse> mappings = await _sut.GetMappingsAsync(_playlistId, TestContext.CancellationToken).ConfigureAwait(false);

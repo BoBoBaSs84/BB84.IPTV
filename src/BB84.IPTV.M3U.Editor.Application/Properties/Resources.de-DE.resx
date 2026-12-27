@@ -241,6 +241,12 @@
   <data name="GuideExported" xml:space="preserve">
     <value>{0} Sender nach &apos;{1}&apos; geschrieben.</value>
   </data>
+  <data name="GuideImportTitle" xml:space="preserve">
+    <value>channels.xml importieren</value>
+  </data>
+  <data name="GuideImported" xml:space="preserve">
+    <value>{0} Einträge aus &apos;{2}&apos; gefüllt, {1} Sender passten zu keinem Eintrag.</value>
+  </data>
   <data name="GuideMappingStatus" xml:space="preserve">
     <value>{0} von {1} Einträgen können abgerufen werden.</value>
   </data>

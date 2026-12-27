@@ -74,7 +74,7 @@ Every grid sorts by a click on a column header, and its columns can be resized. 
 - The playlist editor shows the file the `tvg-logo` of the selected entry stands for, next to a preview, and assigns an image from disk or copies the path.
 - The playlist editor also shows a remote `tvg-logo` that is neither cached nor a local file. It is downloaded when its row comes into view and kept in memory only: nothing is written to disk and the playlist does not change. A logo that cannot be loaded stays empty and is logged. Turn it off with `Load remote logos for display` in the settings, because each download sends your IP address to the logo host.
 
-### `channels.xml` export
+### `channels.xml` export and import
 
 - Output in the format used by iptv-org/epg:
 
@@ -86,6 +86,7 @@ Every grid sorts by a click on a column header, and its columns can be resized. 
   ```
 
 - Every playlist entry is mapped to `site`, `site_id`, `lang` and `xmltv_id` (the entry's `tvg-id`). The mapping is prefilled from the imported guide data, every value can be overridden, and custom channels are mapped by hand.
+- An existing `channels.xml` can be imported into the mapping of a playlist. A channel matches an entry by its `xmltv_id` (the entry's `tvg-id`), otherwise by its name; when several channels match an entry, the first one in the file wins. A channel without `site` or `site_id` is skipped. Matched entries take the file's `site`, `site_id`, `lang`, `xmltv_id` and name, the others stay as they are. Nothing is stored until the mapping is saved.
 
 ### Guide overview
 
