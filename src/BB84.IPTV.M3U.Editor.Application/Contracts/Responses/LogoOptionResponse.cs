@@ -93,4 +93,10 @@ public sealed class LogoOptionResponse
 	/// store and hands the answer to the mapping.
 	/// </remarks>
 	public bool IsCached { get; init; }
+
+	/// <summary>
+	/// Indicates whether the logo is a custom logo, a file of the custom-logo directory the catalog
+	/// does not know. Its <see cref="Url"/> and <see cref="LocalPath"/> are both the file.
+	/// </summary>
+	public bool IsCustom { get; init; }
 }

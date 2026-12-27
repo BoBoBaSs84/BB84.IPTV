@@ -223,6 +223,51 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Custom logo {0} deleted..
+        /// </summary>
+        public static string CustomLogoDeleted {
+            get {
+                return ResourceManager.GetString("CustomLogoDeleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The logo {0} could not be downloaded, the entry keeps its URL..
+        /// </summary>
+        public static string CustomLogoDownloadFailed {
+            get {
+                return ResourceManager.GetString("CustomLogoDownloadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file at {0} is not an image, the entry keeps its URL..
+        /// </summary>
+        public static string CustomLogoNotAnImage {
+            get {
+                return ResourceManager.GetString("CustomLogoNotAnImage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The logo {0} could not be stored locally, the entry keeps its URL..
+        /// </summary>
+        public static string CustomLogoSaveFailed {
+            get {
+                return ResourceManager.GetString("CustomLogoSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The logo {0} is larger than {1} MB, the entry keeps its URL..
+        /// </summary>
+        public static string CustomLogoTooLarge {
+            get {
+                return ResourceManager.GetString("CustomLogoTooLarge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The database could not be checked..
         /// </summary>
         public static string DatabaseCheckFailed {
@@ -345,6 +390,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         public static string DeleteCustomChannelQuestion {
             get {
                 return ResourceManager.GetString("DeleteCustomChannelQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete the custom logo {0}? {1} playlist entries use it; they no longer show a logo and their former URL cannot be restored..
+        /// </summary>
+        public static string DeleteCustomLogoQuestion {
+            get {
+                return ResourceManager.GetString("DeleteCustomLogoQuestion", resourceCulture);
             }
         }
         
@@ -898,6 +952,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} of {1} remote logos stored locally..
+        /// </summary>
+        public static string RemoteLogosStored {
+            get {
+                return ResourceManager.GetString("RemoteLogosStored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Remove the {0} selected entries?.
         /// </summary>
         public static string RemoveEntriesQuestion {
@@ -939,6 +1002,15 @@ namespace BB84.IPTV.M3U.Editor.Application.Properties {
         public static string SettingsSaveFailed {
             get {
                 return ResourceManager.GetString("SettingsSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} entries reference remote logos. Store them locally?.
+        /// </summary>
+        public static string StoreRemoteLogosQuestion {
+            get {
+                return ResourceManager.GetString("StoreRemoteLogosQuestion", resourceCulture);
             }
         }
     }

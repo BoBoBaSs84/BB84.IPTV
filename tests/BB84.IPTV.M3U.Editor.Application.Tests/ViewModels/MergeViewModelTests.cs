@@ -5,12 +5,14 @@
 // LICENSE file in the root directory of this source tree.
 using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Queries;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Requests;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
 using BB84.IPTV.M3U.Editor.Application.Enumerators;
 using BB84.IPTV.M3U.Editor.Application.Events;
 using BB84.IPTV.M3U.Editor.Application.Features;
+using BB84.IPTV.M3U.Editor.Application.Properties;
 using BB84.IPTV.M3U.Editor.Application.ViewModels;
 using BB84.IPTV.M3U.Editor.Domain.Models;
 
@@ -24,6 +26,7 @@ public sealed class MergeViewModelTests
 	private readonly Mock<IMergeService> _mergeServiceMock = new();
 	private readonly Mock<IPlaylistService> _playlistServiceMock = new();
 	private readonly Mock<IEventService> _eventServiceMock = new();
+	private readonly Mock<INotificationService> _notificationServiceMock = new();
 	private readonly List<PlaylistSummaryResponse> _storedPlaylists =
 	[
 		new PlaylistSummaryResponse { Id = 1, Name = "First", EntryCount = 2 },
@@ -40,7 +43,7 @@ public sealed class MergeViewModelTests
 
 	public MergeViewModelTests()
 	{
-		_sut = new MergeViewModel(_mergeServiceMock.Object, _playlistServiceMock.Object, _eventServiceMock.Object);
+		_sut = new MergeViewModel(_mergeServiceMock.Object, _playlistServiceMock.Object, _eventServiceMock.Object, _notificationServiceMock.Object);
 
 		_playlistServiceMock.Setup(x => x.GetPlaylistsAsync(It.IsAny<PlaylistSearchQuery?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync((PlaylistSearchQuery? query, CancellationToken _)
@@ -177,6 +180,36 @@ public sealed class MergeViewModelTests
 
 		_mergeServiceMock.Verify(x => x.MergeAsync(It.Is<MergeRequest>(request => request.Name == "Everything"), It.IsAny<CancellationToken>()), Times.Once);
 		_playlistServiceMock.Verify(x => x.GetPlaylistsAsync(It.IsAny<PlaylistSearchQuery?>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+	}
+
+	[TestMethod]
+	[DataRow(NotificationResult.Yes, 1, 0)]
+	[DataRow(NotificationResult.No, 0, 1)]
+	public async Task MergeCommandShouldOfferToStoreTheRemoteLogosOfTheResult(NotificationResult answer, int stores, int declines)
+	{
+		await SelectTwoAsync().ConfigureAwait(false);
+		_mergeServiceMock.Setup(x => x.MergeAsync(It.IsAny<MergeRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(7);
+		_playlistServiceMock.Setup(x => x.CountRemoteLogosToOfferAsync(7, It.IsAny<CancellationToken>())).ReturnsAsync(3);
+		_notificationServiceMock.Setup(x => x.ShowQuestionAsync(It.IsAny<string>())).ReturnsAsync(answer);
+
+		await _sut.MergeCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_playlistServiceMock.Verify(x => x.StoreRemoteLogosAsync(7, It.IsAny<CancellationToken>()), Times.Exactly(stores));
+		_playlistServiceMock.Verify(x => x.DeclineRemoteLogosAsync(7, It.IsAny<CancellationToken>()), Times.Exactly(declines));
+	}
+
+	[TestMethod]
+	public async Task MergeCommandShouldReloadTheSourcesWhenTheLogoOfferFails()
+	{
+		await SelectTwoAsync().ConfigureAwait(false);
+		_mergeServiceMock.Setup(x => x.MergeAsync(It.IsAny<MergeRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(7);
+		_playlistServiceMock.Setup(x => x.CountRemoteLogosToOfferAsync(7, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException());
+		_playlistServiceMock.Invocations.Clear();
+
+		await _sut.MergeCommand.ExecuteAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		_eventServiceMock.Verify(x => x.Publish(It.Is<ErrorOccuredEvent>(e => e.Message == Resources.PlaylistOperationFailed)), Times.Once);
+		_playlistServiceMock.Verify(x => x.GetPlaylistsAsync(It.IsAny<PlaylistSearchQuery?>(), It.IsAny<CancellationToken>()), Times.Once);
 	}
 
 	private async Task SelectTwoAsync()

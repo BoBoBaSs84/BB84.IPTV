@@ -130,7 +130,7 @@ internal static class ViewModelFactory
 
 		mergeServiceMock.Setup(x => x.MergeAsync(It.IsAny<MergeRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(9);
 
-		return new MergeViewModel(mergeServiceMock.Object, playlistServiceMock.Object, new Mock<IEventService>().Object);
+		return new MergeViewModel(mergeServiceMock.Object, playlistServiceMock.Object, new Mock<IEventService>().Object, new Mock<INotificationService>().Object);
 	}
 
 	/// <summary>

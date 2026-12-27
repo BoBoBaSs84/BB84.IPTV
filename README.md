@@ -58,6 +58,13 @@ Every grid sorts by a click on a column header, and its columns can be resized. 
 - The catalog list and the playlist editor read the cache only, never the network. SVG renders through `Svg.Controls.Skia.Avalonia`, WebP through Skia, so a playlist displays fully offline.
 - An M3U export can write `tvg-logo` as a local path, absolute or relative; the stored playlist keeps its URLs.
 
+### Custom logos
+
+- After an import, when a playlist is opened and after a merge, a playlist whose entries point `tvg-logo` at `http(s)` URLs offers to store those logos locally. A "No" is remembered per playlist; `Store logos` on the playlist screen stays available at any time.
+- Custom logos live in `<app data>/custom-logos/<tvg-id>/<name>-<hash>.<ext>`: `<name>` is the last segment of the URL, `<hash>` a short hash of the URL, so two URLs never share a file, and `<ext>` follows the downloaded image, not the URL. A short hash of the URL names the folder of an entry without `tvg-id`. Each distinct URL is downloaded once, and the entries point at the stored file. The directory is separate from the logo cache, so `Clear` and `Create Database` do not delete it.
+- A logo that cannot be downloaded, is not an image or is larger than 5 MB is reported on its own, and its entry keeps the URL.
+- The `Logos` screen lists the custom logos with the `Custom` filter, assigns them to other entries and deletes them. An export writes them in the configured path style.
+
 ### Assigning logos
 
 - The `Logos` screen (menu `Tools`) searches every logo the catalog knows, by channel, channel name, feed, format, remote path or local path, and filters by whether it is downloaded. Filtering and paging run in SQL, 100 logos per page, in a fixed order by channel. The text is matched case sensitively, as everywhere else in the catalog. The name and the country of a channel are read for the page that is shown.

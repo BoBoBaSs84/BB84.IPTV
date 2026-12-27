@@ -123,6 +123,18 @@ internal sealed class SqliteTestDatabase : IDisposable
 
 		public int Clear(IEnumerable<string?> paths)
 			=> 0;
+
+		public Task<string> SaveCustomAsync(string folder, string fileName, byte[] content, CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException("The test database does not store logos.");
+
+		public IReadOnlyList<string> GetCustomFiles()
+			=> [];
+
+		public bool IsCustom(string? path)
+			=> false;
+
+		public bool DeleteCustom(string? path)
+			=> false;
 	}
 
 	/// <summary>

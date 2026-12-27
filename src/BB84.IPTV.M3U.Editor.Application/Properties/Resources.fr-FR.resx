@@ -412,4 +412,28 @@
   <data name="InvalidAttributeName" xml:space="preserve">
     <value>« {0} » ne peut pas être défini comme attribut supplémentaire, la clé n'est pas valide ou a son propre champ.</value>
   </data>
+  <data name="StoreRemoteLogosQuestion" xml:space="preserve">
+    <value>{0} entrées font référence à des logos distants. Les enregistrer localement ?</value>
+  </data>
+  <data name="RemoteLogosStored" xml:space="preserve">
+    <value>{0} logos distants sur {1} enregistrés localement.</value>
+  </data>
+  <data name="CustomLogoDownloadFailed" xml:space="preserve">
+    <value>Le logo {0} n'a pas pu être téléchargé, l'entrée garde son URL.</value>
+  </data>
+  <data name="CustomLogoTooLarge" xml:space="preserve">
+    <value>Le logo {0} dépasse {1} Mo, l'entrée garde son URL.</value>
+  </data>
+  <data name="CustomLogoNotAnImage" xml:space="preserve">
+    <value>Le fichier à l'adresse {0} n'est pas une image, l'entrée garde son URL.</value>
+  </data>
+  <data name="CustomLogoSaveFailed" xml:space="preserve">
+    <value>Le logo {0} n'a pas pu être enregistré localement, l'entrée garde son URL.</value>
+  </data>
+  <data name="DeleteCustomLogoQuestion" xml:space="preserve">
+    <value>Supprimer le logo personnalisé {0} ? {1} entrées de listes l'utilisent ; elles n'afficheront plus de logo et leur ancienne URL ne peut pas être restaurée.</value>
+  </data>
+  <data name="CustomLogoDeleted" xml:space="preserve">
+    <value>Logo personnalisé {0} supprimé.</value>
+  </data>
 </root>

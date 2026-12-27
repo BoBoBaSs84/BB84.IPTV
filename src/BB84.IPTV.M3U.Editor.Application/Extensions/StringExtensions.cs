@@ -31,6 +31,15 @@ public static class StringExtensions
 		=> string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
 	/// <summary>
+	/// Indicates whether the <paramref name="value"/> is an absolute <c>http</c> or <c>https</c> URL,
+	/// e.g. a <c>tvg-logo</c> that points at a remote host.
+	/// </summary>
+	/// <param name="value">The value to check.</param>
+	/// <returns><see langword="true"/> if the value is a remote URL.</returns>
+	internal static bool IsRemoteUrl(this string? value)
+		=> Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme is "http" or "https";
+
+	/// <summary>
 	/// Folds the ASCII letters of the text to lower case and keeps every other character, as the
 	/// <c>lower</c> function of SQLite does.
 	/// </summary>

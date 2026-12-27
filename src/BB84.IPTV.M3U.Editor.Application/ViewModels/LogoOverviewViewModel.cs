@@ -269,7 +269,10 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 		=> !IsBusy;
 
 	private bool CanDownloadLogo
-		=> !IsBusy && SelectedLogo is not null;
+		=> !IsBusy && SelectedLogo is { IsCustom: false };
+
+	private bool CanDeleteCustomLogo
+		=> !IsBusy && SelectedLogo is { IsCustom: true };
 
 	private bool CanBrowseFile
 		=> !IsBusy && SelectedEntry is not null;
@@ -458,13 +461,15 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 					tokenSource.Token)
 				.ConfigureAwait(true);
 
-			int? selectedId = SelectedLogo?.Id;
+			LogoOptionResponse? selected = SelectedLogo;
 			Logos.Clear();
 
 			foreach (LogoOptionResponse logo in logos)
 				Logos.Add(logo);
 
-			SelectedLogo = Logos.FirstOrDefault(logo => logo.Id == selectedId);
+			// A custom logo has no row of its own, its file is what names it.
+			SelectedLogo = Logos.FirstOrDefault(logo => selected is not null && logo.IsCustom == selected.IsCustom
+				&& (logo.IsCustom ? logo.LocalPath == selected.LocalPath : logo.Id == selected.Id));
 
 			PageNumber = logos.MetaData.CurrentPage;
 			TotalPages = logos.MetaData.TotalPages;
@@ -614,6 +619,32 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 		}
 
 		await RefreshCachedPathsAsync().ConfigureAwait(true);
+		await LoadLogosAsync(PageNumber).ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Deletes the selected custom logo after a confirmation and shows the page again.
+	/// </summary>
+	[ActionCommand(CanExecute = nameof(CanDeleteCustomLogo), ExceptionHandler = nameof(OnError))]
+	private async Task DeleteCustomLogoAsync()
+	{
+		if (SelectedLogo is not { IsCustom: true, LocalPath: { } path })
+			return;
+
+		int uses = await _logoService
+			.CountCustomLogoUsesAsync(path)
+			.ConfigureAwait(true);
+
+		NotificationResult result = await _notificationService
+			.ShowQuestionAsync(Resources.DeleteCustomLogoQuestion.FormatMessage(path, uses))
+			.ConfigureAwait(true);
+
+		if (result is not NotificationResult.Yes)
+			return;
+
+		if (_logoService.DeleteCustomLogo(path))
+			PublishStatus(Resources.CustomLogoDeleted.FormatMessage(path));
+
 		await LoadLogosAsync(PageNumber).ConfigureAwait(true);
 	}
 
@@ -770,6 +801,7 @@ public sealed partial class LogoOverviewViewModel : ViewModelBase, INavigateable
 		_nextPageCommand?.RaiseCanExecuteChanged();
 		_reloadPlaylistsCommand?.RaiseCanExecuteChanged();
 		_downloadLogoCommand?.RaiseCanExecuteChanged();
+		_deleteCustomLogoCommand?.RaiseCanExecuteChanged();
 		_browseFileCommand?.RaiseCanExecuteChanged();
 		_copyUrlCommand?.RaiseCanExecuteChanged();
 		_copyLocalPathCommand?.RaiseCanExecuteChanged();

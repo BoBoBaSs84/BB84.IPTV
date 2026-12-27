@@ -378,6 +378,40 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	}
 
 	/// <summary>
+	/// Stores the remote logos of the open playlist as custom logos and loads the playlist again, so
+	/// the entries show the stored files.
+	/// </summary>
+	/// <remarks>
+	/// The stored version is changed, so unsaved changes are to be saved before.
+	/// </remarks>
+	/// <param name="cancellationToken">The cancellation token.</param>
+	/// <returns>The number of stored logos and the number of distinct remote logos.</returns>
+	public async Task<(int Stored, int Total)> StoreRemoteLogosAsync(CancellationToken cancellationToken = default)
+	{
+		if (PlaylistId is not int id)
+			return (0, 0);
+
+		(int Stored, int Total) result;
+		IsBusy = true;
+
+		try
+		{
+			result = await _playlistService
+				.StoreRemoteLogosAsync(id, cancellationToken)
+				.ConfigureAwait(true);
+		}
+		finally
+		{
+			IsBusy = false;
+		}
+
+		if (result.Stored > 0)
+			_ = await LoadAsync(id, Name, cancellationToken).ConfigureAwait(true);
+
+		return result;
+	}
+
+	/// <summary>
 	/// Appends the entries of an M3U file to the open playlist.
 	/// </summary>
 	/// <param name="filePath">The path of the M3U file to merge.</param>

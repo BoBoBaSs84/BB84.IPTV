@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using BB84.Eventing;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.ViewModels;
+using BB84.IPTV.M3U.Editor.Application.Abstractions.Presentation.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Queries;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Requests;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
@@ -36,6 +37,7 @@ public sealed partial class MergeViewModel : ViewModelBase, INavigateable
 	private readonly IMergeService _mergeService;
 	private readonly IPlaylistService _playlistService;
 	private readonly IEventService _eventService;
+	private readonly INotificationService _notificationService;
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="MergeViewModel"/> class.
@@ -43,11 +45,13 @@ public sealed partial class MergeViewModel : ViewModelBase, INavigateable
 	/// <param name="mergeService">The service that merges the playlists.</param>
 	/// <param name="playlistService">The service that stores the playlists.</param>
 	/// <param name="eventService">The service that publishes status and error events.</param>
-	public MergeViewModel(IMergeService mergeService, IPlaylistService playlistService, IEventService eventService)
+	/// <param name="notificationService">The service that offers to store the remote logos of the result.</param>
+	public MergeViewModel(IMergeService mergeService, IPlaylistService playlistService, IEventService eventService, INotificationService notificationService)
 	{
 		_mergeService = mergeService;
 		_playlistService = playlistService;
 		_eventService = eventService;
+		_notificationService = notificationService;
 		_name = string.Empty;
 		_previewMessage = string.Empty;
 		_name = Resources.MergedPlaylistName;
@@ -244,11 +248,13 @@ public sealed partial class MergeViewModel : ViewModelBase, INavigateable
 
 		try
 		{
-			_ = await _mergeService
+			int id = await _mergeService
 				.MergeAsync(CreateRequest())
 				.ConfigureAwait(true);
 
 			PublishStatus(Resources.MergeCompleted.FormatMessage(Name.Trim()));
+
+			await OfferRemoteLogosAsync(id).ConfigureAwait(true);
 		}
 		finally
 		{
@@ -257,6 +263,48 @@ public sealed partial class MergeViewModel : ViewModelBase, INavigateable
 
 		// The new playlist belongs in the list of sources, and its entries are the preview.
 		await LoadAsync().ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Offers to store the remote logos of the merged playlist locally; a "No" is remembered.
+	/// </summary>
+	/// <param name="id">The identifier of the merged playlist.</param>
+	/// <remarks>
+	/// The merge is stored already, so a failure is reported as one of the playlist, not of the merge,
+	/// and the sources are still loaded again.
+	/// </remarks>
+	private async Task OfferRemoteLogosAsync(int id)
+	{
+		try
+		{
+			int count = await _playlistService
+				.CountRemoteLogosToOfferAsync(id)
+				.ConfigureAwait(true);
+
+			if (count is 0)
+				return;
+
+			NotificationResult result = await _notificationService
+				.ShowQuestionAsync(Resources.StoreRemoteLogosQuestion.FormatMessage(count))
+				.ConfigureAwait(true);
+
+			if (result is NotificationResult.Yes)
+			{
+				(int stored, int total) = await _playlistService
+					.StoreRemoteLogosAsync(id)
+					.ConfigureAwait(true);
+
+				PublishStatus(Resources.RemoteLogosStored.FormatMessage(stored, total));
+			}
+			else if (result is NotificationResult.No)
+			{
+				await _playlistService.DeclineRemoteLogosAsync(id).ConfigureAwait(true);
+			}
+		}
+		catch (Exception exception)
+		{
+			_eventService.Publish(new ErrorOccuredEvent(Resources.PlaylistOperationFailed, exception));
+		}
 	}
 
 	private MergeRequest CreateRequest() => new()

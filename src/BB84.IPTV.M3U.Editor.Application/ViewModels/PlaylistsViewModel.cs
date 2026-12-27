@@ -172,6 +172,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 			return false;
 
 		await OpenCoreAsync(item).ConfigureAwait(true);
+		await OfferRemoteLogosAsync().ConfigureAwait(true);
 		return true;
 	}
 
@@ -271,7 +272,64 @@ public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 		{
 			await OpenCoreAsync(imported).ConfigureAwait(true);
 			PublishStatus(Resources.PlaylistImported.FormatMessage(imported.Name));
+			await OfferRemoteLogosAsync().ConfigureAwait(true);
 		}
+	}
+
+	[ActionCommand(CanExecute = nameof(HasOpenPlaylist), ExceptionHandler = nameof(OnError))]
+	private async Task StoreRemoteLogosAsync()
+	{
+		if (CurrentPlaylist is not null && await SaveAsync().ConfigureAwait(true))
+			await StoreRemoteLogosCoreAsync().ConfigureAwait(true);
+	}
+
+	/// <summary>
+	/// Offers to store the remote logos of the open playlist locally, unless the user declined it
+	/// for this playlist before; a "No" is remembered.
+	/// </summary>
+	/// <remarks>
+	/// The playlist is open already, so a failure is reported instead of thrown.
+	/// </remarks>
+	private async Task OfferRemoteLogosAsync()
+	{
+		if (CurrentPlaylist is not { } item)
+			return;
+
+		try
+		{
+			int count = await _playlistService
+				.CountRemoteLogosToOfferAsync(item.Id)
+				.ConfigureAwait(true);
+
+			if (count is 0)
+				return;
+
+			NotificationResult result = await _notificationService
+				.ShowQuestionAsync(Resources.StoreRemoteLogosQuestion.FormatMessage(count))
+				.ConfigureAwait(true);
+
+			if (result is NotificationResult.Yes)
+				await StoreRemoteLogosCoreAsync().ConfigureAwait(true);
+			else if (result is NotificationResult.No)
+				await _playlistService.DeclineRemoteLogosAsync(item.Id).ConfigureAwait(true);
+		}
+		catch (Exception exception)
+		{
+			OnError(exception);
+		}
+	}
+
+	private async Task StoreRemoteLogosCoreAsync()
+	{
+		if (CurrentPlaylist is not { } item)
+			return;
+
+		(int stored, int total) = await Editor.StoreRemoteLogosAsync().ConfigureAwait(true);
+
+		if (stored > 0)
+			_eventService.Publish(new PlaylistSavedEvent(this, item.Id, item.Name, item.EntryCount));
+
+		PublishStatus(Resources.RemoteLogosStored.FormatMessage(stored, total));
 	}
 
 	[ActionCommand(CanExecute = nameof(HasOpenPlaylist), ExceptionHandler = nameof(OnError))]
@@ -445,6 +503,7 @@ public sealed partial class PlaylistsViewModel : ViewModelBase, INavigateable
 		_exportCommand?.RaiseCanExecuteChanged();
 		_saveCommand?.RaiseCanExecuteChanged();
 		_mergeCommand?.RaiseCanExecuteChanged();
+		_storeRemoteLogosCommand?.RaiseCanExecuteChanged();
 	}
 
 	private void PublishStatus(string message)

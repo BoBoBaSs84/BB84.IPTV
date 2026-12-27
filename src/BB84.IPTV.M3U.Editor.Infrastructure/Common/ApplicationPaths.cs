@@ -22,6 +22,11 @@ internal static class ApplicationPaths
 	internal const string LogoDirectoryName = "logos";
 
 	/// <summary>
+	/// The name of the directory that holds the custom logos, the ones stored from a playlist.
+	/// </summary>
+	internal const string CustomLogoDirectoryName = "custom-logos";
+
+	/// <summary>
 	/// The name of the directory that holds the log files.
 	/// </summary>
 	internal const string LogDirectoryName = "logs";

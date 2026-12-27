@@ -41,7 +41,9 @@ public interface ILogoService
 	/// <remarks>
 	/// Every logo of a channel is returned, not only the one that is picked for it, so a logo of
 	/// another feed, format or tag can be looked at and assigned. Whether the file of a row is
-	/// really there is asked of the store for the page that is returned.
+	/// really there is asked of the store for the page that is returned. With
+	/// <see cref="Enumerators.LogoCacheFilter.Custom"/> the files of the custom-logo directory are
+	/// searched instead, by folder and path.
 	/// </remarks>
 	/// <param name="query">What to search for, how to order it and which page to read.</param>
 	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
@@ -87,4 +89,36 @@ public interface ILogoService
 	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
 	/// <returns>The number of deleted files.</returns>
 	Task<int> ClearAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Downloads a remote logo of a playlist and stores it as a custom logo.
+	/// </summary>
+	/// <remarks>
+	/// The logo goes to <c>&lt;tvg-id&gt;/&lt;file name&gt;</c> in the custom-logo directory, a short
+	/// hash of the URL names the folder if the <c>tvg-id</c> is empty. A logo that cannot be
+	/// downloaded, is not an image or is too large is reported with an error event of its own.
+	/// </remarks>
+	/// <param name="url">The remote URL of the logo.</param>
+	/// <param name="tvgId">The <c>tvg-id</c> of the entry, if it has one.</param>
+	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
+	/// <returns>The full path of the stored file, or <see langword="null"/> if the logo was not stored.</returns>
+	Task<string?> StoreCustomLogoAsync(string url, string? tvgId, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Counts the playlist entries whose <c>tvg-logo</c> points at a custom logo.
+	/// </summary>
+	/// <remarks>
+	/// Storing a logo replaced the URL of these entries, so they lose their logo with the file.
+	/// </remarks>
+	/// <param name="path">The full path of the custom logo.</param>
+	/// <param name="cancellationToken">The cancellation token, for cancelling the operation if needed.</param>
+	/// <returns>The number of entries that use the custom logo.</returns>
+	Task<int> CountCustomLogoUsesAsync(string path, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Deletes a custom logo.
+	/// </summary>
+	/// <param name="path">The full path of the custom logo.</param>
+	/// <returns><see langword="true"/> if the file was deleted.</returns>
+	bool DeleteCustomLogo(string path);
 }

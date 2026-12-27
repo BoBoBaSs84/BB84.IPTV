@@ -174,6 +174,9 @@
 										Command="{Binding CopyUrlCommand}" />
 						<Button Content="{x:Static p:Resources.LogoOverviewControl_CopyLocalPathButton_Content}"
 										Command="{Binding CopyLocalPathCommand}" />
+						<Button Content="{x:Static p:Resources.LogoOverviewControl_DeleteCustomLogoButton_Content}"
+										ToolTip.Tip="{x:Static p:Resources.LogoOverviewControl_DeleteCustomLogoButton_ToolTip}"
+										Command="{Binding DeleteCustomLogoCommand}" />
 						<TextBlock Text="{Binding StatusMessage}"
 											 Foreground="#888"
 											 VerticalAlignment="Center"

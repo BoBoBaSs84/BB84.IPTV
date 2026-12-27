@@ -23,5 +23,10 @@ public enum LogoCacheFilter
 	/// <summary>
 	/// Only the logos that are not downloaded yet.
 	/// </summary>
-	NotCached = 2
+	NotCached = 2,
+
+	/// <summary>
+	/// Only the custom logos, the remote logos of a playlist that were stored locally.
+	/// </summary>
+	Custom = 3
 }

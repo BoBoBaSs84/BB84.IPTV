@@ -3,6 +3,9 @@
 //
 // This source code is licensed under the MIT license found in the
 // LICENSE file in the root directory of this source tree.
+using System.Security.Cryptography;
+using System.Text;
+
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Application.Services;
 using BB84.IPTV.M3U.Editor.Application.Abstractions.Infrastructure.Services;
 using BB84.IPTV.M3U.Editor.Application.Contracts.Responses;
@@ -30,6 +33,7 @@ public sealed class LogoCachePersistenceTests
 	private IPlaylistService _playlistService = default!;
 	private ApplicationSettings _settings = default!;
 	private string _directory = default!;
+	private readonly Mock<IDownloadService> _downloadServiceMock = new();
 
 	[TestInitialize]
 	public async Task InitializeAsync()
@@ -37,7 +41,7 @@ public sealed class LogoCachePersistenceTests
 		_directory = Directory.CreateTempSubdirectory().FullName;
 		_database = SqliteTestDatabase.InMemory(services =>
 		{
-			services.AddSingleton(CreateDownloadService());
+			services.AddSingleton(CreateDownloadService(_downloadServiceMock));
 			services.AddSingleton<ILogoStoreService>(new TestLogoStoreService(_directory));
 		});
 
@@ -157,15 +161,143 @@ public sealed class LogoCachePersistenceTests
 		Assert.IsNull(await _sut.GetLocalPathAsync("DasErste.de", cancellationToken: TestContext.CancellationToken).ConfigureAwait(false));
 	}
 
+	[TestMethod]
+	public async Task StoreRemoteLogosAsyncShouldDownloadEachUrlOnceAndPointTheEntriesAtTheFile()
+	{
+		int id = await CreatePlaylistAsync(
+			new MetadataModel { TvgId = "DasErste.de", TvgLogo = LogoUrl },
+			new MetadataModel { TvgId = "DasErste.de", TvgLogo = LogoUrl }).ConfigureAwait(false);
+
+		(int stored, int total) = await _playlistService.StoreRemoteLogosAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+
+		IPlaylist playlist = (await _playlistService.LoadAsync(id, TestContext.CancellationToken).ConfigureAwait(false))!;
+		string expected = Path.Combine(_directory, "custom-logos", "DasErste.de", $"ard-{Hash(LogoUrl)}.png");
+
+		Assert.AreEqual(1, stored);
+		Assert.AreEqual(1, total);
+		Assert.IsTrue(File.Exists(expected));
+		Assert.IsTrue(playlist.Entries.All(entry => entry.Metadata.TvgLogo == expected));
+		_downloadServiceMock.Verify(x => x.DownloadAsync(LogoUrl, It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	[TestMethod]
+	public async Task StoreRemoteLogosAsyncShouldUseAHashFolderWithoutTvgId()
+	{
+		int id = await CreatePlaylistAsync(new MetadataModel { TvgLogo = LogoUrl }).ConfigureAwait(false);
+
+		_ = await _playlistService.StoreRemoteLogosAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+
+		IPlaylist playlist = (await _playlistService.LoadAsync(id, TestContext.CancellationToken).ConfigureAwait(false))!;
+		string folder = Path.GetFileName(Path.GetDirectoryName(playlist.Entries.First().Metadata.TvgLogo))!;
+
+		Assert.AreEqual(12, folder.Length);
+		Assert.IsTrue(folder.All(Uri.IsHexDigit));
+	}
+
+	[TestMethod]
+	public async Task StoreRemoteLogosAsyncShouldKeepTheUrlOfALogoThatFails()
+	{
+		const string brokenUrl = "https://logo.example/missing.png";
+		const string htmlUrl = "https://logo.example/page.png";
+		_downloadServiceMock.Setup(x => x.DownloadAsync(brokenUrl, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync((LogoDownloadResponse?)null);
+		_downloadServiceMock.Setup(x => x.DownloadAsync(htmlUrl, It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+			.ReturnsAsync(new LogoDownloadResponse { Content = "<html></html>"u8.ToArray(), ContentType = "text/html" });
+		int id = await CreatePlaylistAsync(
+			new MetadataModel { TvgId = "A", TvgLogo = brokenUrl },
+			new MetadataModel { TvgId = "B", TvgLogo = htmlUrl },
+			new MetadataModel { TvgId = "C", TvgLogo = LogoUrl }).ConfigureAwait(false);
+
+		(int stored, int total) = await _playlistService.StoreRemoteLogosAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+
+		List<EntryModel> entries = [.. (await _playlistService.LoadAsync(id, TestContext.CancellationToken).ConfigureAwait(false))!.Entries];
+
+		Assert.AreEqual(1, stored);
+		Assert.AreEqual(3, total);
+		Assert.AreEqual(brokenUrl, entries[0].Metadata.TvgLogo);
+		Assert.AreEqual(htmlUrl, entries[1].Metadata.TvgLogo);
+		Assert.AreNotEqual(LogoUrl, entries[2].Metadata.TvgLogo);
+	}
+
+	[TestMethod]
+	public async Task CountRemoteLogosToOfferAsyncShouldBeZeroAfterTheUserDeclined()
+	{
+		int id = await CreatePlaylistAsync(
+			new MetadataModel { TvgLogo = LogoUrl },
+			new MetadataModel { TvgLogo = "C:/logos/local.png" }).ConfigureAwait(false);
+
+		int before = await _playlistService.CountRemoteLogosToOfferAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+		await _playlistService.DeclineRemoteLogosAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+		int after = await _playlistService.CountRemoteLogosToOfferAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.AreEqual(1, before);
+		Assert.AreEqual(0, after);
+	}
+
+	[TestMethod]
+	public async Task ExportShouldWriteARelativePathForACustomLogoWhenAsked()
+	{
+		_settings.Logo.ExportPathStyle = Application.Enumerators.LogoPathStyle.Relative;
+		int id = await CreatePlaylistAsync(new MetadataModel { TvgId = "DasErste.de", TvgLogo = LogoUrl }).ConfigureAwait(false);
+		_ = await _playlistService.StoreRemoteLogosAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+		string exportPath = Path.Combine(_directory, "export.m3u");
+
+		_ = await _playlistService.ExportAsync(id, exportPath, TestContext.CancellationToken).ConfigureAwait(false);
+
+		string content = await File.ReadAllTextAsync(exportPath, TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.Contains(Path.Combine("custom-logos", "DasErste.de", $"ard-{Hash(LogoUrl)}.png"), content);
+		Assert.DoesNotContain(_directory, content);
+	}
+
+	[TestMethod]
+	public async Task ClearAndCreateDatabaseShouldKeepTheCustomLogos()
+	{
+		int id = await CreatePlaylistAsync(new MetadataModel { TvgId = "DasErste.de", TvgLogo = LogoUrl }).ConfigureAwait(false);
+		_ = await _playlistService.StoreRemoteLogosAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+		_ = await _sut.CacheLogosAsync(cancellationToken: TestContext.CancellationToken).ConfigureAwait(false);
+		string customPath = (await _playlistService.LoadAsync(id, TestContext.CancellationToken).ConfigureAwait(false))!.Entries.First().Metadata.TvgLogo!;
+
+		_ = await _sut.ClearAsync(TestContext.CancellationToken).ConfigureAwait(false);
+		_ = await _database.Services.GetRequiredService<IDatabaseService>().CreateDatabaseAsync(TestContext.CancellationToken).ConfigureAwait(false);
+
+		IPlaylist playlist = (await _playlistService.LoadAsync(id, TestContext.CancellationToken).ConfigureAwait(false))!;
+
+		Assert.IsTrue(File.Exists(customPath));
+		Assert.AreEqual(customPath, playlist.Entries.First().Metadata.TvgLogo);
+	}
+
+	[TestMethod]
+	public async Task CountCustomLogoUsesAsyncShouldCountTheEntriesThatPointAtTheFile()
+	{
+		int id = await CreatePlaylistAsync(
+			new MetadataModel { TvgId = "DasErste.de", TvgLogo = LogoUrl },
+			new MetadataModel { TvgId = "DasErste.de", TvgLogo = LogoUrl }).ConfigureAwait(false);
+		_ = await _playlistService.StoreRemoteLogosAsync(id, TestContext.CancellationToken).ConfigureAwait(false);
+		string customPath = (await _playlistService.LoadAsync(id, TestContext.CancellationToken).ConfigureAwait(false))!.Entries.First().Metadata.TvgLogo!;
+
+		int uses = await _sut.CountCustomLogoUsesAsync(customPath, TestContext.CancellationToken).ConfigureAwait(false);
+
+		Assert.AreEqual(2, uses);
+	}
+
+	private static string Hash(string url)
+		=> Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..8];
+
+	private async Task<int> CreatePlaylistAsync(params MetadataModel[] entries)
+		=> await _playlistService.CreateAsync("Remote", new PlaylistModel(new PlaylistModel(),
+		[
+			.. entries.Select((metadata, index) => new EntryModel($"Channel {index}", $"https://example.com/{index}.m3u8", metadata: metadata))
+		])).ConfigureAwait(false);
+
 	private async Task<int> CreatePlaylistAsync()
 		=> await _playlistService.CreateAsync("Mine", new PlaylistModel(new PlaylistModel(),
 		[
 			new EntryModel("Das Erste", "https://example.com/ard.m3u8", metadata: new MetadataModel { TvgId = "DasErste.de", TvgLogo = LogoUrl })
 		])).ConfigureAwait(false);
 
-	private static IDownloadService CreateDownloadService()
+	private static IDownloadService CreateDownloadService(Mock<IDownloadService> downloadServiceMock)
 	{
-		Mock<IDownloadService> downloadServiceMock = new();
 		downloadServiceMock.Setup(x => x.DownloadAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
 			.ReturnsAsync(new LogoDownloadResponse { Content = [0x89, 0x50, 0x4E, 0x47], ETag = "\"tag\"", ContentType = "image/png" });
 
@@ -202,6 +334,35 @@ public sealed class LogoCachePersistenceTests
 
 		public int Clear(IEnumerable<string?> paths)
 			=> paths.Count(Delete);
+
+		public async Task<string> SaveCustomAsync(string folder, string fileName, byte[] content, CancellationToken cancellationToken = default)
+		{
+			string directory = Path.Combine(CustomRoot, folder);
+			_ = Directory.CreateDirectory(directory);
+			string path = Path.Combine(directory, fileName);
+			await File.WriteAllBytesAsync(path, content, cancellationToken).ConfigureAwait(false);
+
+			return path;
+		}
+
+		public IReadOnlyList<string> GetCustomFiles()
+			=> Directory.Exists(CustomRoot) ? Directory.GetFiles(CustomRoot, "*", SearchOption.AllDirectories) : [];
+
+		public bool IsCustom(string? path)
+			=> !string.IsNullOrWhiteSpace(path) && Path.GetFullPath(path).StartsWith(CustomRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+		public bool DeleteCustom(string? path)
+		{
+			if (!Exists(path) || !IsCustom(path))
+				return false;
+
+			File.Delete(path!);
+
+			return true;
+		}
+
+		private string CustomRoot
+			=> Path.Combine(root, "custom-logos");
 	}
 
 	public TestContext TestContext { get; set; }
