@@ -62,6 +62,11 @@ public sealed class PlaylistEntryEntity : EntityBase
 	public bool Censored { get; set; }
 
 	/// <summary>
+	/// Gets or sets a value indicating whether the entry is a radio stream (<c>radio</c>).
+	/// </summary>
+	public bool Radio { get; set; }
+
+	/// <summary>
 	/// Gets or sets the TV guide identifier (<c>tvg-id</c>).
 	/// </summary>
 	public string? TvgId { get; set; }

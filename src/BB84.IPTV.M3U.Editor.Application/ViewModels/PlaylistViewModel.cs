@@ -85,6 +85,8 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 		BulkTvgLogo = new(entry => entry.Metadata.TvgLogo, (entry, value) => entry.Metadata.TvgLogo = value);
 		BulkGroupId = new(entry => entry.Metadata.GroupId, (entry, value) => entry.Metadata.GroupId = value);
 		BulkGroupTitle = new(entry => entry.Metadata.GroupTitle, (entry, value) => entry.Metadata.GroupTitle = value);
+		BulkCensored = new(entry => entry.Metadata.Censored, (entry, value) => entry.Metadata.Censored = value);
+		BulkRadio = new(entry => entry.Metadata.Radio, (entry, value) => entry.Metadata.Radio = value);
 		Entries = [];
 		Entries.CollectionChanged += (s, e) => OnEntriesCollectionChanged(e);
 	}
@@ -173,6 +175,16 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 	/// Gets the <c>group-title</c> of the selected entries.
 	/// </summary>
 	public BulkEditFieldViewModel BulkGroupTitle { get; }
+
+	/// <summary>
+	/// Gets the <c>censored</c> flag of the selected entries.
+	/// </summary>
+	public BulkEditFlagViewModel BulkCensored { get; }
+
+	/// <summary>
+	/// Gets the <c>radio</c> flag of the selected entries.
+	/// </summary>
+	public BulkEditFlagViewModel BulkRadio { get; }
 
 	/// <summary>
 	/// Gets or sets the key of an additional attribute set on every selected entry, e.g. <c>catchup</c>.
@@ -517,6 +529,8 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 		{
 			foreach (BulkEditFieldViewModel field in GetBulkFields())
 				field.Load(_selectedEntries);
+			foreach (BulkEditFlagViewModel flag in GetBulkFlags())
+				flag.Load(_selectedEntries);
 			BulkAttributeName = string.Empty;
 			BulkAttributeValue = string.Empty;
 		}
@@ -546,6 +560,8 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 
 		foreach (BulkEditFieldViewModel field in GetBulkFields())
 			field.Apply(selection);
+		foreach (BulkEditFlagViewModel flag in GetBulkFlags())
+			flag.Apply(selection);
 
 		if (key.Length > 0)
 		{
@@ -810,6 +826,9 @@ public sealed partial class PlaylistViewModel : ViewModelBase
 
 	private BulkEditFieldViewModel[] GetBulkFields()
 		=> [BulkTitle, BulkTvgId, BulkTvgName, BulkTvgLogo, BulkGroupId, BulkGroupTitle];
+
+	private BulkEditFlagViewModel[] GetBulkFlags()
+		=> [BulkCensored, BulkRadio];
 
 	private void ClearEntries()
 	{

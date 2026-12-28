@@ -195,7 +195,7 @@
 																	IsVisible="{Binding IsMultiSelection}">
 						<Grid Classes="Detail"
 									ColumnDefinitions="Auto,*"
-									RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+									RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 							<TextBlock Grid.Row="0"
 												 Grid.ColumnSpan="2"
 												 Foreground="#888"
@@ -249,22 +249,38 @@
 											 Text="{Binding BulkGroupTitle.Value}"
 											 PlaceholderText="{Binding BulkGroupTitle.Placeholder}" />
 
-							<TextBlock Grid.Row="7"
+							<CheckBox Grid.Row="7"
+												Grid.ColumnSpan="2"
+												Margin="4"
+												IsThreeState="True"
+												Content="{x:Static p:Resources.PlaylistControl_CensoredCheckBox_Content}"
+												ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_Censored}"
+												IsChecked="{Binding BulkCensored.Value}" />
+
+							<CheckBox Grid.Row="8"
+												Grid.ColumnSpan="2"
+												Margin="4"
+												IsThreeState="True"
+												Content="{x:Static p:Resources.PlaylistControl_RadioCheckBox_Content}"
+												ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_Radio}"
+												IsChecked="{Binding BulkRadio.Value}" />
+
+							<TextBlock Grid.Row="9"
 												 Text="{x:Static p:Resources.PlaylistControl_AttributeNameTextBlock_Text}"
 												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Bulk_Attribute}" />
-							<TextBox Grid.Row="7"
+							<TextBox Grid.Row="9"
 											 Grid.Column="1"
 											 Text="{Binding BulkAttributeName}"
 											 PlaceholderText="catchup" />
 
-							<TextBlock Grid.Row="8"
+							<TextBlock Grid.Row="10"
 												 Text="{x:Static p:Resources.PlaylistControl_AttributeValueTextBlock_Text}"
 												 ToolTip.Tip="{x:Static p:Resources.ToolTip_Bulk_Attribute}" />
-							<TextBox Grid.Row="8"
+							<TextBox Grid.Row="10"
 											 Grid.Column="1"
 											 Text="{Binding BulkAttributeValue}" />
 
-							<Button Grid.Row="9"
+							<Button Grid.Row="11"
 											Grid.ColumnSpan="2"
 											Margin="4"
 											HorizontalAlignment="Stretch"
@@ -322,7 +338,7 @@
 									DataContext="{Binding SelectedEntry}"
 									x:DataType="models:IEntry"
 									ColumnDefinitions="Auto,*"
-									RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+									RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 							<TextBlock Grid.Row="0"
 												 Text="{x:Static p:Resources.PlaylistControl_TvgIdTextBlock_Text}" />
 							<TextBox Grid.Row="0"
@@ -363,6 +379,13 @@
 												Margin="4"
 												ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_Censored}"
 												IsChecked="{Binding Metadata.Censored}" />
+
+							<CheckBox Grid.Row="6"
+												Grid.ColumnSpan="2"
+												Content="{x:Static p:Resources.PlaylistControl_RadioCheckBox_Content}"
+												Margin="4"
+												ToolTip.Tip="{x:Static p:Resources.ToolTip_Metadata_Radio}"
+												IsChecked="{Binding Metadata.Radio}" />
 						</Grid>
 					</HeaderedContentControl>
 

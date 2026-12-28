@@ -27,6 +27,7 @@ public sealed partial class MetadataModel : IMetadata
 	public MetadataModel(IMetadata metadata)
 	{
 		Censored = metadata.Censored;
+		Radio = metadata.Radio;
 		TvgId = metadata.TvgId;
 		TvgName = metadata.TvgName;
 		TvgLogo = metadata.TvgLogo;
@@ -37,6 +38,9 @@ public sealed partial class MetadataModel : IMetadata
 
 	/// <inheritdoc/>
 	public partial bool Censored { get; set; }
+
+	/// <inheritdoc/>
+	public partial bool Radio { get; set; }
 
 	/// <inheritdoc/>
 	public partial string? TvgId { get; set; }

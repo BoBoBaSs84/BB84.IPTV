@@ -87,6 +87,7 @@ internal static partial class Mappings
 		Grouping = entry.Grouping,
 		Directives = entry.Directives,
 		Censored = entry.Metadata.Censored,
+		Radio = entry.Metadata.Radio,
 		TvgId = entry.Metadata.TvgId,
 		TvgName = entry.Metadata.TvgName,
 		TvgLogo = entry.Metadata.TvgLogo,
@@ -102,6 +103,7 @@ internal static partial class Mappings
 		MetadataModel metadata = new()
 		{
 			Censored = entity.Censored,
+			Radio = entity.Radio,
 			TvgId = entity.TvgId,
 			TvgName = entity.TvgName,
 			TvgLogo = entity.TvgLogo,

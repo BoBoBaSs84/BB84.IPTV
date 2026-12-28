@@ -362,6 +362,51 @@ public sealed class PlaylistViewModelTests
 	}
 
 	[TestMethod]
+	public async Task SelectEntriesShouldShowSharedFlagsAndNullForDifferentOnes()
+	{
+		await LoadAsync(
+			new EntryModel("A", "http://a", metadata: new MetadataModel { Censored = true, Radio = true }),
+			new EntryModel("B", "http://b", metadata: new MetadataModel { Censored = false, Radio = true })).ConfigureAwait(false);
+
+		SelectAll();
+
+		Assert.IsNull(_sut.BulkCensored.Value);
+		Assert.IsTrue(_sut.BulkRadio.Value);
+		Assert.IsFalse(_sut.BulkRadio.IsTouched);
+	}
+
+	[TestMethod]
+	public async Task ApplyBulkEditShouldWriteOnlyTouchedFlags()
+	{
+		await LoadAsync(
+			new EntryModel("A", "http://a", metadata: new MetadataModel { Censored = true }),
+			new EntryModel("B", "http://b")).ConfigureAwait(false);
+		SelectAll();
+
+		_sut.BulkRadio.Value = true;
+		_sut.ApplyBulkEdit();
+
+		Assert.IsTrue(_sut.Entries.All(entry => entry.Metadata.Radio));
+		CollectionAssert.AreEqual((bool[])[true, false], _sut.Entries.Select(entry => entry.Metadata.Censored).ToArray(), "An untouched flag keeps the value of each entry.");
+		Assert.IsTrue(_sut.IsDirty);
+	}
+
+	[TestMethod]
+	public async Task ApplyBulkEditWithAFlagSetBackToUndeterminedShouldKeepTheValues()
+	{
+		await LoadAsync(
+			new EntryModel("A", "http://a", metadata: new MetadataModel { Censored = true }),
+			new EntryModel("B", "http://b")).ConfigureAwait(false);
+		SelectAll();
+
+		_sut.BulkCensored.Value = false;
+		_sut.BulkCensored.Value = null;
+		_sut.ApplyBulkEdit();
+
+		CollectionAssert.AreEqual((bool[])[true, false], _sut.Entries.Select(entry => entry.Metadata.Censored).ToArray());
+	}
+
+	[TestMethod]
 	public async Task ApplyBulkEditWithAnEmptiedTitleShouldKeepTheTitles()
 	{
 		await LoadAsync(new EntryModel("A", "http://a"), new EntryModel("B", "http://b")).ConfigureAwait(false);

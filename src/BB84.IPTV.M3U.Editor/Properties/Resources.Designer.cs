@@ -2770,6 +2770,15 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Radio.
+        /// </summary>
+        public static string PlaylistControl_RadioCheckBox_Content {
+            get {
+                return ResourceManager.GetString("PlaylistControl.RadioCheckBox.Content", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Refresh:.
         /// </summary>
         public static string PlaylistControl_RefreshTextBlock_Text {
@@ -3333,6 +3342,15 @@ namespace BB84.IPTV.M3U.Editor.Properties {
         public static string ToolTip_Metadata_Name {
             get {
                 return ResourceManager.GetString("ToolTip.Metadata.Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Indicates that the channel is a radio stream, so a player can treat it as audio only..
+        /// </summary>
+        public static string ToolTip_Metadata_Radio {
+            get {
+                return ResourceManager.GetString("ToolTip.Metadata.Radio", resourceCulture);
             }
         }
         
