@@ -468,6 +468,9 @@
   <data name="ToolTip.Metadata.Censored" xml:space="preserve">
     <value>Indique que la chaîne doit être protégée par le contrôle parental, si celui-ci est présent dans l'appareil, peut prendre les valeurs 0 et 1.</value>
   </data>
+  <data name="ToolTip.Metadata.Radio" xml:space="preserve">
+    <value>Indique que la chaîne est une station de radio, afin qu'un lecteur puisse la traiter comme un flux audio uniquement.</value>
+  </data>
   <data name="ToolTip.Metadata.GroupId" xml:space="preserve">
     <value>L'identifiant de groupe des canaux, utilisé pour le regroupement.</value>
   </data>
@@ -950,6 +953,9 @@
   </data>
   <data name="PlaylistControl.CensoredCheckBox.Content" xml:space="preserve">
     <value>Censuré</value>
+  </data>
+  <data name="PlaylistControl.RadioCheckBox.Content" xml:space="preserve">
+    <value>Radio</value>
   </data>
   <data name="AboutControl.VersionTextBlock.Format" xml:space="preserve">
     <value>Version {0}</value>

@@ -34,6 +34,7 @@ public sealed partial class MappingsTests
 		Assert.AreEqual("Favorites", first.Grouping);
 		Assert.AreEqual("#EXTVLCOPT:http-referrer=https://example.com", first.Directives);
 		Assert.IsTrue(first.Censored);
+		Assert.IsTrue(first.Radio);
 		Assert.AreEqual("id1", first.TvgId);
 		Assert.AreEqual("name1", first.TvgName);
 		Assert.AreEqual("logo1", first.TvgLogo);
@@ -63,6 +64,7 @@ public sealed partial class MappingsTests
 		Assert.AreEqual("Favorites", first.Grouping);
 		Assert.AreEqual("#EXTVLCOPT:http-referrer=https://example.com", first.Directives);
 		Assert.IsTrue(first.Metadata.Censored);
+		Assert.IsTrue(first.Metadata.Radio);
 		Assert.AreEqual("id1", first.Metadata.TvgId);
 		Assert.AreEqual("name1", first.Metadata.TvgName);
 		Assert.AreEqual("logo1", first.Metadata.TvgLogo);
@@ -85,6 +87,7 @@ public sealed partial class MappingsTests
 		MetadataModel metadata = new()
 		{
 			Censored = true,
+			Radio = true,
 			TvgId = "id1",
 			TvgName = "name1",
 			TvgLogo = "logo1",

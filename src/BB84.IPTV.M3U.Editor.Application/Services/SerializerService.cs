@@ -30,7 +30,7 @@ public sealed partial class SerializerService(IProviderService providerService) 
 	private const char ByteOrderMark = '﻿';
 	private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 	private static readonly Encoding Windows1252 = CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
-	private static readonly HashSet<string> ModelledEntryKeys = new(["censored", "tvg-id", "tvg-name", "tvg-logo", "group_id", "group-title"], StringComparer.OrdinalIgnoreCase);
+	private static readonly HashSet<string> ModelledEntryKeys = new(["censored", "radio", "tvg-id", "tvg-name", "tvg-logo", "group_id", "group-title"], StringComparer.OrdinalIgnoreCase);
 
 	// UTF-32 LE comes before UTF-16 LE, its byte order mark starts with the one of UTF-16 LE.
 	private static readonly Encoding[] MarkedEncodings =
@@ -150,6 +150,8 @@ public sealed partial class SerializerService(IProviderService providerService) 
 			sb.Append(ExtInf).Append(entry.Duration.ToString(CultureInfo.InvariantCulture));
 			if (metadata.Censored)
 				AppendAttribute(sb, "censored", "1");
+			if (metadata.Radio)
+				AppendAttribute(sb, "radio", "true");
 			AppendAttribute(sb, "tvg-id", metadata.TvgId);
 			AppendAttribute(sb, "tvg-name", metadata.TvgName);
 			AppendAttribute(sb, "tvg-logo", metadata.TvgLogo);
@@ -222,6 +224,9 @@ public sealed partial class SerializerService(IProviderService providerService) 
 			{
 				case "CENSORED":
 					metadata.Censored = value == "1";
+					break;
+				case "RADIO":
+					metadata.Radio = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase);
 					break;
 				case "TVG-ID":
 					metadata.TvgId = value;

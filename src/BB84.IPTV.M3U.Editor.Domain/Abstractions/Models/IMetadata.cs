@@ -17,6 +17,11 @@ public interface IMetadata
 	bool Censored { get; set; }
 
 	/// <summary>
+	/// Indicates that the channel is a radio stream (<c>radio</c>), so a player can treat it as audio only.
+	/// </summary>
+	bool Radio { get; set; }
+
+	/// <summary>
 	/// Get or set the unique identifier of the channel in the program file,
 	/// if the XMLTV format is used for example.
 	/// </summary>

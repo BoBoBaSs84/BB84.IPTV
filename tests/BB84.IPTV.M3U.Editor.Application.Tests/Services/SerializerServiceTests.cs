@@ -60,6 +60,40 @@ public sealed class SerializerServiceTests
 	}
 
 	[TestMethod]
+	[DataRow("radio=\"true\"", true)]
+	[DataRow("radio=\"TRUE\"", true)]
+	[DataRow("radio=1", true)]
+	[DataRow("radio=\"false\"", false)]
+	[DataRow("radio=\"0\"", false)]
+	public void DeserializeShouldReadTheRadioAttributeAsAFlag(string attribute, bool expected)
+	{
+		string[] fileLines =
+		[
+			"#EXTM3U",
+			$"#EXTINF:-1 tvg-name=\"100'5 Alemannia\" group-title=\"Radio-DE\" {attribute} tvg-country=\"DE\",100'5 Alemannia",
+			"https://stream.dashitradio.de/alemannia/mp3-128/stream.mp3"
+		];
+
+		EntryModel entry = _sut.Deserialize(fileLines).Entries.Single();
+
+		Assert.AreEqual(expected, entry.Metadata.Radio);
+		Assert.AreEqual("tvg-country=\"DE\"", entry.Metadata.AdditionalAttributes, "The modelled attribute is not kept as an additional one.");
+	}
+
+	[TestMethod]
+	public void SerializeShouldWriteTheRadioAttributeOnlyWhenSet()
+	{
+		EntryModel radio = new("Radio", "https://example.com/radio", metadata: new MetadataModel { Radio = true });
+		EntryModel tv = new("TV", "https://example.com/tv");
+
+		string result = _sut.Serialize(new PlaylistModel(new PlaylistModel(), [radio, tv]));
+
+		Assert.Contains("#EXTINF:-1 radio=\"true\",Radio", result);
+		Assert.Contains("#EXTINF:-1,TV", result);
+		Assert.IsTrue(_sut.Deserialize(Encoding.UTF8.GetBytes(result)).Entries.First().Metadata.Radio);
+	}
+
+	[TestMethod]
 	public void DeserializeShouldIgnoreInvalidHeaderNumbers()
 	{
 		string[] fileLines =
@@ -181,6 +215,7 @@ public sealed class SerializerServiceTests
 		MetadataModel metadata = new()
 		{
 			Censored = true,
+			Radio = true,
 			TvgId = "id1",
 			TvgName = "name1",
 			TvgLogo = "logo1",
@@ -198,7 +233,7 @@ public sealed class SerializerServiceTests
 		Assert.Contains("cache=\"120\"", result);
 		Assert.Contains("deinterlace=\"1\"", result);
 		Assert.Contains("refresh=\"60\"", result);
-		Assert.Contains("#EXTINF:123 censored=\"1\" tvg-id=\"id1\" tvg-name=\"name1\" tvg-logo=\"logo1\" group_id=\"group1\" group-title=\"News\"", result);
+		Assert.Contains("#EXTINF:123 censored=\"1\" radio=\"true\" tvg-id=\"id1\" tvg-name=\"name1\" tvg-logo=\"logo1\" group_id=\"group1\" group-title=\"News\"", result);
 		Assert.Contains(",Channel 1", result);
 		Assert.Contains("#EXTGRP:Favorites", result);
 		Assert.Contains("https://example.com/stream", result);
